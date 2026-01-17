@@ -1,0 +1,182 @@
+{
+  "features": [
+    {
+      "id": "FEAT-001",
+      "description": "Create extension manifest.json with permissions and configuration",
+      "priority": 10,
+      "status": "implemented",
+      "tier": "mvp",
+      "acceptance": [
+        "manifest.json exists with manifest_version: 3",
+        "Required permissions configured: storage, tabs, notifications, activeTab",
+        "Host permissions for moneycontrol.com configured",
+        "Content scripts registered for scanner pages",
+        "Background service worker configured",
+        "Popup action configured"
+      ]
+    },
+    {
+      "id": "FEAT-002",
+      "description": "Create popup.html with UI structure",
+      "priority": 10,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "Header with status indicator",
+        "Quick action buttons: Scan Current Page, Scan All Scanners",
+        "Scanner status section showing all 4 scanners",
+        "Results summary with stats grid (total, tier1, tier2, elite)",
+        "Elite candidates section",
+        "Actions section (export, view history, clear data)"
+      ]
+    },
+    {
+      "id": "FEAT-003",
+      "description": "Create popup.css with styling",
+      "priority": 10,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "Gradient header styling",
+        "Button styling with hover effects",
+        "Scanner badges with states",
+        "Stat cards with elite highlighting",
+        "Elite item cards with gradient background",
+        "Scrollbar styling"
+      ]
+    },
+    {
+      "id": "FEAT-004",
+      "description": "Implement scanner-engine.js with stock extraction logic",
+      "priority": 10,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "extractValue() function for parsing metrics",
+        "detectScanner() function to identify scanner type from URL",
+        "extractStocks() function to scrape stocks from page",
+        "applyFilters() function with tier logic (profit >= 80, sales >= 15, npm >= 5)",
+        "generateCSV() function for data export"
+      ]
+    },
+    {
+      "id": "FEAT-005",
+      "description": "Implement content.js for page interaction",
+      "priority": 10,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "Message listener for scanPage action",
+        "Message listener for getPageInfo action",
+        "Error handling for scan failures",
+        "Response formatting with scanner type and results"
+      ]
+    },
+    {
+      "id": "FEAT-006",
+      "description": "Implement popup.js with UI logic",
+      "priority": 10,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "DOMContentLoaded initialization",
+        "Storage load/save for scan data",
+        "scanCurrentPage() function",
+        "scanAllPages() function with tab opening",
+        "updateUI() function for stats and lists",
+        "updateEliteList() function",
+        "updateOverlapList() function",
+        "exportToCSV() function",
+        "clearAllData() function"
+      ]
+    },
+    {
+      "id": "FEAT-007",
+      "description": "Implement background.js service worker",
+      "priority": 8,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "onInstalled listener",
+        "onUpdated listener for scanner page detection"
+      ]
+    },
+    {
+      "id": "FEAT-008",
+      "description": "Create extension icons (16x16, 48x48, 128x128)",
+      "priority": 5,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "icon16.png created",
+        "icon48.png created",
+        "icon128.png created"
+      ]
+    },
+    {
+      "id": "FEAT-009",
+      "description": "Test extension in Chrome developer mode",
+      "priority": 10,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "Extension loads without errors",
+        "Popup opens correctly",
+        "Content scripts inject on moneycontrol scanner pages",
+        "Scan functionality works on profit growth scanner",
+        "Scan functionality works on sales growth scanner",
+        "Data persists across popup closes"
+      ]
+    },
+    {
+      "id": "FEAT-010",
+      "description": "Test tier filtering logic",
+      "priority": 8,
+      "status": "pending",
+      "tier": "mvp",
+      "acceptance": [
+        "Tier 1 filters: profit growth >= 80%",
+        "Tier 2 filters: sales growth >= 15% AND npm >= 5%",
+        "Tier 3 (Elite) filters: profit growth >= 100%",
+        "CSV export includes tier labels"
+      ]
+    },
+    {
+      "id": "FEAT-011",
+      "description": "Test cross-scanner overlap detection",
+      "priority": 7,
+      "status": "pending",
+      "tier": "core",
+      "acceptance": [
+        "Stocks appearing in multiple scanners detected",
+        "Overlap list shows stocks with 2+ scanners",
+        "Overlap count displayed correctly"
+      ]
+    },
+    {
+      "id": "FEAT-012",
+      "description": "Test notifications for elite stocks",
+      "priority": 6,
+      "status": "pending",
+      "tier": "core",
+      "acceptance": [
+        "Desktop notification triggers when elite stocks found",
+        "Notification shows count of elite candidates",
+        "Chrome notification permission handled"
+      ]
+    },
+    {
+      "id": "FEAT-013",
+      "description": "Test scan all pages functionality",
+      "priority": 7,
+      "status": "pending",
+      "tier": "core",
+      "acceptance": [
+        "All 4 scanner pages open in background tabs",
+        "Each page is scanned automatically",
+        "Results aggregate from all scanners",
+        "Scanner badges update correctly"
+      ]
+    }
+  ]
+}

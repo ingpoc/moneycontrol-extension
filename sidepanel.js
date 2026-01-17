@@ -297,11 +297,14 @@ function exportToCSV() {
   const url = URL.createObjectURL(blob);
   const today = new Date().toISOString().split('T')[0];
 
-  chrome.downloads.download({
-    url: url,
-    filename: `moneycontrol-scan-${today}.csv`,
-    saveAs: true
-  });
+  // Create download link and click it (works in all contexts)
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `moneycontrol-scan-${today}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 // Clear all data

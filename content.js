@@ -80,6 +80,73 @@ window.MONEYCONTROL_SCANNER = {
   // Get scanner configuration
   getConfig: function() {
     return window.SCANNER_ENGINE.config;
+  },
+
+  // Get full state (everything side panel displays)
+  getFullState: function(callback) {
+    chrome.storage.local.get(['scanData'], function(data) {
+      var scanData = data.scanData || {
+        profitGrowth: null,
+        salesGrowth: null,
+        tripleDhamaka: null,
+        increasingNPM: null
+      };
+
+      // Calculate totals
+      var totalStocks = 0;
+      var tier1Total = 0;
+      var tier2Total = 0;
+      var tier3Total = 0;
+      var allEliteStocks = [];
+      var stockMap = {};
+
+      for (var scanner in scanData) {
+        if (scanData[scanner]) {
+          totalStocks += scanData[scanner].all.length;
+          tier1Total += scanData[scanner].tier1.length;
+          tier2Total += scanData[scanner].tier2.length;
+          tier3Total += scanData[scanner].tier3.length;
+          allEliteStocks = allEliteStocks.concat(scanData[scanner].tier3);
+
+          // Build overlap map
+          scanData[scanner].all.forEach(function(stock) {
+            if (!stockMap[stock.name]) {
+              stockMap[stock.name] = { name: stock.name, scanners: [], data: stock };
+            }
+            if (stockMap[stock.name].scanners.indexOf(scanner) === -1) {
+              stockMap[stock.name].scanners.push(scanner);
+            }
+          });
+        }
+      }
+
+      // Find overlaps
+      var overlaps = [];
+      for (var name in stockMap) {
+        if (stockMap[name].scanners.length >= 2) {
+          overlaps.push(stockMap[name]);
+        }
+      }
+      overlaps.sort(function(a, b) { return b.scanners.length - a.scanners.length; });
+
+      callback({
+        stats: {
+          total: totalStocks,
+          tier1: tier1Total,
+          tier2: tier2Total,
+          elite: tier3Total
+        },
+        scanners: {
+          profitGrowth: scanData.profitGrowth ? scanData.profitGrowth.all.length : null,
+          salesGrowth: scanData.salesGrowth ? scanData.salesGrowth.all.length : null,
+          tripleDhamaka: scanData.tripleDhamaka ? scanData.tripleDhamaka.all.length : null,
+          increasingNPM: scanData.increasingNPM ? scanData.increasingNPM.all.length : null
+        },
+        eliteStocks: allEliteStocks,
+        overlaps: overlaps,
+        rawScanData: scanData
+      });
+    });
   }
 };
 

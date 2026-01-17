@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Scanner Pro</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>📊 Stock Scanner Pro</h1>
+      <div class="status">
+        <span id="statusText">Ready to scan</span>
+        <div class="status-indicator" id="statusIndicator"></div>
+      </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <button id="scanCurrentPage" class="btn btn-primary">
+        🔍 Scan Current Page
+      </button>
+      <button id="scanAllPages" class="btn btn-secondary">
+        🚀 Scan All Scanners
+      </button>
+    </div>
+
+    <!-- Scanner Status -->
+    <div class="scanner-status">
+      <h3>Scanner Coverage</h3>
+      <div class="scanner-list">
+        <div class="scanner-item" data-scanner="profitGrowth">
+          <span class="scanner-name">Profit Growth</span>
+          <span class="scanner-badge" id="badge-profitGrowth">Not Scanned</span>
+        </div>
+        <div class="scanner-item" data-scanner="salesGrowth">
+          <span class="scanner-name">Sales Growth</span>
+          <span class="scanner-badge" id="badge-salesGrowth">Not Scanned</span>
+        </div>
+        <div class="scanner-item" data-scanner="tripleDhamaka">
+          <span class="scanner-name">Triple Dhamaka</span>
+          <span class="scanner-badge" id="badge-tripleDhamaka">Not Scanned</span>
+        </div>
+        <div class="scanner-item" data-scanner="increasingNPM">
+          <span class="scanner-name">Increasing NPM</span>
+          <span class="scanner-badge" id="badge-increasingNPM">Not Scanned</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="results-summary">
+      <h3>Scan Results</h3>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="totalStocks">0</div>
+          <div class="stat-label">Total Stocks</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="tier1Count">0</div>
+          <div class="stat-label">Tier 1</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="tier2Count">0</div>
+          <div class="stat-label">Tier 2</div>
+        </div>
+        <div class="stat-card elite">
+          <div class="stat-value" id="tier3Count">0</div>
+          <div class="stat-label">🏆 Elite</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Elite Candidates -->
+    <div class="elite-section">
+      <h3>🏆 Elite Candidates</h3>
+      <div id="eliteList" class="elite-list">
+        <div class="empty-state">
+          No elite candidates yet. Click "Scan Current Page" to start.
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlapping Stocks -->
+    <div class="overlap-section">
+      <h3>🔗 Multi-Scanner Overlaps</h3>
+      <div id="overlapList" class="overlap-list">
+        <div class="empty-state">
+          Scan multiple pages to find overlapping stocks.
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button id="exportCSV" class="btn btn-success">
+        💾 Export to CSV
+      </button>
+      <button id="viewHistory" class="btn btn-info">
+        📈 View History
+      </button>
+      <button id="clearData" class="btn btn-warning">
+        🗑️ Clear Data
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <small>Last scan: <span id="lastScanTime">Never</span></small>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

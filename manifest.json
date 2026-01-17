@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Moneycontrol Stock Scanner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Stock scanner for Moneycontrol with elite candidate filtering",
   "permissions": [
     "storage",

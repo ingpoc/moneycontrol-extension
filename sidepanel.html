@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Scanner</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header: Minimal, informative -->
+    <header class="header">
+      <div class="header-title">
+        <h1>Stock Scanner</h1>
+        <span class="status" id="pageStatus">Not on scanner page</span>
+      </div>
+    </header>
+
+    <!-- Main Actions: Clear, primary functions -->
+    <section class="actions">
+      <button id="scanCurrent" class="btn btn-primary" disabled>
+        <span class="btn-icon">⟳</span>
+        <span class="btn-label">Scan Current Page</span>
+      </button>
+      <button id="scanAll" class="btn btn-secondary">
+        <span class="btn-icon">≡</span>
+        <span class="btn-label">Scan All</span>
+      </button>
+    </section>
+
+    <!-- Scanner Status: Clear, at-a-glance -->
+    <section class="scanners">
+      <h2 class="section-title">Scanners</h2>
+      <div class="scanner-list">
+        <div class="scanner-item" data-scanner="profitGrowth">
+          <span class="scanner-name">Profit Growth</span>
+          <span class="scanner-count" id="count-profitGrowth">—</span>
+        </div>
+        <div class="scanner-item" data-scanner="salesGrowth">
+          <span class="scanner-name">Sales Growth</span>
+          <span class="scanner-count" id="count-salesGrowth">—</span>
+        </div>
+        <div class="scanner-item" data-scanner="tripleDhamaka">
+          <span class="scanner-name">Triple Dhamaka</span>
+          <span class="scanner-count" id="count-tripleDhamaka">—</span>
+        </div>
+        <div class="scanner-item" data-scanner="increasingNPM">
+          <span class="scanner-name">Increasing NPM</span>
+          <span class="scanner-count" id="count-increasingNPM">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results: Clear hierarchy, essential info -->
+    <section class="results">
+      <h2 class="section-title">Results</h2>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-value" id="statTotal">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="statTier1">0</span>
+          <span class="stat-label">Tier 1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="statTier2">0</span>
+          <span class="stat-label">Tier 2</span>
+        </div>
+        <div class="stat stat-highlight">
+          <span class="stat-value" id="statElite">0</span>
+          <span class="stat-label">Elite</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Elite Stocks: Essential info only -->
+    <section class="stocks">
+      <div class="stocks-header">
+        <h2 class="section-title">Elite Stocks</h2>
+        <span class="count" id="eliteCount">0</span>
+      </div>
+      <div class="stocks-list" id="eliteList">
+        <div class="empty">No stocks scanned yet</div>
+      </div>
+    </section>
+
+    <!-- Overlaps: Clear, concise -->
+    <section class="overlaps">
+      <h2 class="section-title">Multi-Scanner Overlaps</h2>
+      <div class="overlaps-list" id="overlapList">
+        <div class="empty">Scan multiple pages to find overlaps</div>
+      </div>
+    </section>
+
+    <!-- Footer Actions: Secondary, clear -->
+    <footer class="footer">
+      <button id="exportBtn" class="btn-text" disabled>Export CSV</button>
+      <button id="clearBtn" class="btn-text" disabled>Clear</button>
+    </footer>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

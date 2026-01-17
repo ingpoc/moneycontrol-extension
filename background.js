@@ -2,16 +2,24 @@
 // BACKGROUND SERVICE WORKER
 // ============================================
 
-// Install event
+// Install event - open side panel on first install
 chrome.runtime.onInstalled.addListener(function() {
-  console.log('Moneycontrol Stock Scanner Extension installed');
+  console.log('Moneycontrol Stock Scanner installed');
 });
 
-// Listen for tab updates
+// Open side panel when extension icon is clicked
+chrome.action.onClicked.addListener(function(tab) {
+  chrome.sidePanel.open({ windowId: tab.windowId });
+});
+
+// Set side panel options for Moneycontrol pages
 chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
-  if (changeInfo.status === 'complete' && tab.url &&
-      tab.url.indexOf('moneycontrol.com/stock-scanner') > -1) {
-    // Could trigger auto-scan here if desired
-    console.log('Scanner page loaded: ' + tab.url);
+  if (changeInfo.status === 'complete' && tab.url) {
+    if (tab.url.indexOf('moneycontrol.com/stock-scanner') > -1) {
+      chrome.sidePanel.setOptions({
+        tabId: tabId,
+        enabled: true
+      });
+    }
   }
 });

@@ -1,0 +1,8 @@
+{
+  "project_type": "chrome-extension",
+  "test_command": "echo 'Chrome extension - manual testing'",
+  "health_check": "ls manifest.json",
+  "init_script": "",
+  "required_env": [],
+  "required_services": []
+}

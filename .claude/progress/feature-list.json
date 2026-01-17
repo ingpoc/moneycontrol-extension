@@ -19,7 +19,7 @@
       "id": "FEAT-002",
       "description": "Create popup.html with UI structure",
       "priority": 10,
-      "status": "pending",
+      "status": "implemented",
       "tier": "mvp",
       "acceptance": [
         "Header with status indicator",
@@ -34,7 +34,7 @@
       "id": "FEAT-003",
       "description": "Create popup.css with styling",
       "priority": 10,
-      "status": "pending",
+      "status": "implemented",
       "tier": "mvp",
       "acceptance": [
         "Gradient header styling",
@@ -49,7 +49,7 @@
       "id": "FEAT-004",
       "description": "Implement scanner-engine.js with stock extraction logic",
       "priority": 10,
-      "status": "pending",
+      "status": "implemented",
       "tier": "mvp",
       "acceptance": [
         "extractValue() function for parsing metrics",
@@ -63,7 +63,7 @@
       "id": "FEAT-005",
       "description": "Implement content.js for page interaction",
       "priority": 10,
-      "status": "pending",
+      "status": "implemented",
       "tier": "mvp",
       "acceptance": [
         "Message listener for scanPage action",
@@ -76,7 +76,7 @@
       "id": "FEAT-006",
       "description": "Implement popup.js with UI logic",
       "priority": 10,
-      "status": "pending",
+      "status": "implemented",
       "tier": "mvp",
       "acceptance": [
         "DOMContentLoaded initialization",
@@ -94,7 +94,7 @@
       "id": "FEAT-007",
       "description": "Implement background.js service worker",
       "priority": 8,
-      "status": "pending",
+      "status": "implemented",
       "tier": "mvp",
       "acceptance": [
         "onInstalled listener",
@@ -105,7 +105,7 @@
       "id": "FEAT-008",
       "description": "Create extension icons (16x16, 48x48, 128x128)",
       "priority": 5,
-      "status": "pending",
+      "status": "implemented",
       "tier": "mvp",
       "acceptance": [
         "icon16.png created",

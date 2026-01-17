@@ -1,19 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "Moneycontrol Stock Scanner Pro",
+  "name": "Moneycontrol Stock Scanner",
   "version": "1.0.0",
-  "description": "Automated stock scanner for Moneycontrol with elite candidate filtering",
+  "description": "Stock scanner for Moneycontrol with elite candidate filtering",
   "permissions": [
     "storage",
     "tabs",
     "notifications",
-    "activeTab"
+    "activeTab",
+    "sidePanel"
   ],
   "host_permissions": [
     "https://www.moneycontrol.com/*"
   ],
   "action": {
-    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -22,6 +22,9 @@
   },
   "background": {
     "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
   },
   "content_scripts": [
     {

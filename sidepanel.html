@@ -16,8 +16,20 @@
       </div>
     </header>
 
-    <!-- Main Actions: Clear, primary functions -->
-    <section class="actions">
+    <!-- Tab Navigation -->
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn" data-tab="scanner" role="tab" aria-selected="true">
+        Research
+      </button>
+      <button class="tab-btn" data-tab="portfolio" role="tab" aria-selected="false">
+        Portfolio
+      </button>
+    </nav>
+
+    <!-- Scanner Tab Panel -->
+    <div class="tab-panel" id="scanner-panel" role="tabpanel">
+      <!-- Main Actions: Clear, primary functions -->
+      <section class="actions">
       <button id="scanCurrent" class="btn btn-primary" disabled>
         <span class="btn-icon">⟳</span>
         <span class="btn-label">Scan Current Page</span>
@@ -98,6 +110,69 @@
       <button id="exportBtn" class="btn-text" disabled>Export CSV</button>
       <button id="clearBtn" class="btn-text" disabled>Clear</button>
     </footer>
+    </div>
+
+    <!-- Portfolio Tab Panel -->
+    <div class="tab-panel" id="portfolio-panel" role="tabpanel" hidden>
+      <!-- Upload Section -->
+      <section class="upload-section">
+        <input type="file" id="csvInput" accept=".csv" hidden>
+        <button class="btn btn-secondary" id="uploadBtn">
+          <span class="btn-icon">↑</span>
+          <span class="btn-label">Upload Holdings CSV</span>
+        </button>
+        <span class="upload-status" id="uploadStatus"></span>
+      </section>
+
+      <!-- Portfolio Summary -->
+      <section class="portfolio-summary">
+        <h2 class="section-title">Portfolio</h2>
+        <div class="portfolio-stats">
+          <div class="stat">
+            <span class="stat-value" id="holdingsCount">0</span>
+            <span class="stat-label">Holdings</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="portfolioValue">₹0</span>
+            <span class="stat-label">Value</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="portfolioP&L">₹0</span>
+            <span class="stat-label">P&L</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Holdings List -->
+      <section class="holdings-list">
+        <h2 class="section-title">Holdings</h2>
+        <div id="holdingsList" class="holdings-container">
+          <div class="empty">No holdings loaded</div>
+        </div>
+      </section>
+
+      <!-- Analysis Section -->
+      <section class="analysis-section">
+        <h2 class="section-title">Analysis</h2>
+        <button class="btn btn-primary" id="analyzeBtn" disabled>
+          <span class="btn-icon">⟳</span>
+          <span class="btn-label">Analyze Portfolio</span>
+        </button>
+      </section>
+
+      <!-- Recommendations -->
+      <section class="recommendations">
+        <h2 class="section-title">Recommendations</h2>
+        <div id="recommendationsList" class="recommendations-container">
+          <div class="empty">Upload portfolio to see recommendations</div>
+        </div>
+      </section>
+
+      <!-- Portfolio Footer -->
+      <footer class="footer">
+        <button id="clearPortfolioBtn" class="btn-text" disabled>Clear Holdings</button>
+      </footer>
+    </div>
   </div>
 
   <script src="sidepanel.js"></script>

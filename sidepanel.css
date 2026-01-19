@@ -23,7 +23,9 @@
   --accent-hover: #333333;
   --highlight: #fff9e6;
   --highlight-border: #f0c000;
-  --success: #1a1a1a;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
@@ -367,4 +369,252 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--border-strong);
+}
+
+/* ============================================
+   Tab Navigation
+   ============================================ */
+
+.tab-nav {
+  display: flex;
+  gap: 1px;
+  background: var(--border);
+  border-radius: 6px;
+  padding: 2px;
+  margin-bottom: var(--spacing-md);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+
+.tab-btn[aria-selected="true"] {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.tab-btn:hover:not([aria-selected="true"]) {
+  background: var(--bg-secondary);
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel:not([hidden]) {
+  display: block;
+}
+
+/* ============================================
+   Portfolio Tab Styles
+   ============================================ */
+
+/* Upload Section */
+.upload-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.upload-status {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* Portfolio Summary */
+.portfolio-summary {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.portfolio-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-sm);
+}
+
+/* Holdings List */
+.holdings-list {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.holdings-container {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.holding-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.holding-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.holding-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.holding-metrics {
+  display: flex;
+  gap: var(--spacing-md);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.holding-metric {
+  display: flex;
+  gap: 2px;
+}
+
+.holding-pnl {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.holding-pnl.positive {
+  color: var(--success);
+}
+
+.holding-pnl.negative {
+  color: var(--danger);
+}
+
+/* Analysis Section */
+.analysis-section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+/* Recommendations */
+.recommendations {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+}
+
+.recommendations-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.recommendation-item {
+  padding: var(--spacing-md);
+  border-left: 3px solid;
+  border-radius: 4px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.recommendation-item.action-HOLD {
+  border-left-color: var(--success);
+  background: #f0fdf4;
+}
+
+.recommendation-item.action-REVIEW {
+  border-left-color: var(--warning);
+  background: #fffbeb;
+}
+
+.recommendation-item.action-SELL {
+  border-left-color: var(--danger);
+  background: #fef2f2;
+}
+
+.recommendation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+}
+
+.recommendation-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.action-badge {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.action-badge.HOLD {
+  background: var(--success);
+  color: white;
+}
+
+.action-badge.REVIEW {
+  background: var(--warning);
+  color: white;
+}
+
+.action-badge.SELL {
+  background: var(--danger);
+  color: white;
+}
+
+.recommendation-reason {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.recommendation-metrics {
+  display: flex;
+  gap: var(--spacing-md);
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.recommendation-metric {
+  display: flex;
+  gap: 2px;
+}
+
+.tier-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tier-badge.elite {
+  background: var(--highlight);
+  border: 1px solid var(--highlight-border);
+  color: var(--text-primary);
 }

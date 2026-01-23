@@ -17,7 +17,8 @@ window.MONEYCONTROL_SCANNER = {
   scan: function() {
     try {
       var stocks = window.SCANNER_ENGINE.extractStocks();
-      var results = window.SCANNER_ENGINE.applyFilters(stocks);
+      // Phase 3: Use skipQualityCheck=true for scanner-only data (no ROE yet)
+      var results = window.SCANNER_ENGINE.applyFilters(stocks, true);
       var scannerType = window.SCANNER_ENGINE.detectScanner();
 
       // Store in local storage for side panel
@@ -147,6 +148,95 @@ window.MONEYCONTROL_SCANNER = {
         rawScanData: scanData
       });
     });
+  },
+
+  // ============================================
+  // PHASE 2: EXTRACT DETAILED METRICS FROM STOCK PAGE
+  // ============================================
+  // Extract ROE, D/E, ROCE, PEG, industry PE, market cap, etc.
+  extractStockDetails: function() {
+    // Use PRO_EXTRACTOR if available (on stock detail pages)
+    if (window.PRO_EXTRACTOR && typeof window.PRO_EXTRACTOR.extractStockData === 'function') {
+      console.log('[MONEYCONTROL_SCANNER] Using PRO_EXTRACTOR for detailed extraction');
+      var proData = window.PRO_EXTRACTOR.extractStockData();
+
+      // Map PRO_EXTRACTOR data to legacy format
+      return {
+        name: proData.name || '',
+        roe: proData.profitability.roe || 0,
+        deRatio: proData.ratios.deRatio || 0,
+        roce: proData.profitability.roce || 0,
+        npm: proData.profitability.npm || 0,
+        pb: proData.valuation.pb || 0,
+        peg: proData.valuation.peg || 0,
+        pegProfit: proData.valuation.pegProfit || 0,
+        industryPE: proData.valuation.sectorPE || 0,
+        sectorPE: proData.valuation.sectorPE || 0,
+        pe: proData.valuation.pe || 0,
+        eps: proData.valuation.eps || 0,
+        peVsSector: proData.valuation.peVsSector || 0,
+        pbVsSector: proData.valuation.pbVsSector || 0,
+        promoterHolding: proData.holding.promoter || 0,
+        fiiHolding: proData.holding.fii || 0,
+        diiHolding: proData.holding.dii || 0,
+        revenueGrowth: proData.growth.revenueGrowth || 0,
+        netProfitGrowth: proData.growth.netProfitGrowth || 0,
+        url: proData.url,
+        timestamp: proData.timestamp,
+        source: 'PRO_EXTRACTOR'
+      };
+    }
+
+    // Fallback to basic extraction
+    console.log('[MONEYCONTROL_SCANNER] PRO_EXTRACTOR not available, using basic extraction');
+    var details = {
+      roe: 0,
+      deRatio: 0,
+      roce: 0,
+      pb: 0,
+      peg: 0,
+      industryPE: 0,
+      sectorPE: 0,
+      pe: 0,
+      eps: 0,
+      promoterHolding: 0,
+      fiiHolding: 0,
+      diiHolding: 0,
+      revenueGrowth: 0,
+      netProfitGrowth: 0,
+      trend: 'Unknown',
+      consistencyScore: 0,
+      source: 'BASIC_EXTRACTOR'
+    };
+
+    // Extract stock name from page
+    var nameElement = document.querySelector('.company-name, .stock-name, h1');
+    if (nameElement) {
+      details.name = nameElement.textContent.trim();
+    }
+
+    // Text-based extraction helper
+    function extractValue(label) {
+      var allText = document.body.textContent;
+      var idx = allText.indexOf(label);
+      if (idx === -1) return null;
+      var after = allText.substring(idx + label.length);
+      var match = after.match(/([0-9.-]+)/);
+      return match ? parseFloat(match[1]) : null;
+    }
+
+    // Extract basic metrics using text search
+    details.roe = extractValue('ROE');
+    details.roce = extractValue('ROCE');
+    details.pe = extractValue('TTM PE');
+    details.sectorPE = extractValue('Sector PE');
+    details.pb = extractValue('P/B');
+    details.eps = extractValue('TTM EPS');
+    details.promoterHolding = extractValue('Promoter');
+    details.fiiHolding = extractValue('FII');
+    details.diiHolding = extractValue('DII');
+
+    return details;
   }
 };
 
@@ -170,6 +260,25 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
       url: window.location.href,
       scanner: window.SCANNER_ENGINE.detectScanner()
     });
+  }
+
+  // ============================================
+  // PHASE 2: DETAIL EXTRACTION FROM STOCK PAGES
+  // ============================================
+  if (request.action === 'extractStockDetails') {
+    try {
+      var details = window.MONEYCONTROL_SCANNER.extractStockDetails();
+      sendResponse({
+        success: true,
+        details: details
+      });
+    } catch (error) {
+      sendResponse({
+        success: false,
+        error: error.message
+      });
+    }
+    return true;
   }
 });
 

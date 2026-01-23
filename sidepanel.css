@@ -618,3 +618,291 @@ body {
   border: 1px solid var(--highlight-border);
   color: var(--text-primary);
 }
+
+/* ============================================
+   Phase 1 & 2: Enhanced UI Styles
+   ============================================ */
+
+/* Stock item header with composite score */
+.stock-item .stock-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+/* Composite score badges */
+.composite-score {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.composite-score.excellent {
+  background: var(--success);
+  color: white;
+}
+
+.composite-score.good {
+  background: var(--highlight);
+  border: 1px solid var(--highlight-border);
+  color: var(--text-primary);
+}
+
+.composite-score.fair {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+/* Composite badge in recommendations */
+.composite-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.composite-badge.score-excellent {
+  background: var(--success);
+  color: white;
+}
+
+.composite-badge.score-good {
+  background: var(--warning);
+  color: white;
+}
+
+.composite-badge.score-fair {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+/* Scanner badge (multi-scanner indicator) */
+.scanner-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+
+/* Risk flags container */
+.risk-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+/* Risk flag badges */
+.risk-flag {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  font-weight: 600;
+}
+
+.risk-flag.risk-high {
+  background: var(--danger);
+  color: white;
+}
+
+.risk-flag.risk-medium {
+  background: var(--warning);
+  color: white;
+}
+
+/* ============================================
+   Stock Details Tab Styles
+   ============================================ */
+
+/* Search Section */
+.search-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px var(--spacing-md);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-primary);
+}
+
+.search-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* Storage Status */
+.storage-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  margin-bottom: var(--spacing-md);
+}
+
+.status-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.status-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.status-value {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* Search Results */
+.stock-search-results {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+}
+
+.search-results-container {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.search-result-item {
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: var(--spacing-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.search-result-item:hover {
+  border-color: var(--accent);
+}
+
+.result-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.result-meta {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+/* Stock Detail View */
+.stock-detail-view {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+  margin-top: var(--spacing-md);
+}
+
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.detail-header .stock-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.detail-section {
+  padding: var(--spacing-md);
+  background: var(--bg-secondary);
+  border-radius: 6px;
+}
+
+.detail-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.detail-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.detail-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detail-metric-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+
+.detail-metric-value {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.detail-metric-value.highlight {
+  color: var(--success);
+}
+
+.detail-metric-value.warning {
+  color: var(--warning);
+}
+
+.detail-metric-value.danger {
+  color: var(--danger);
+}
+
+.detail-url {
+  font-size: 11px;
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.detail-empty {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  text-align: center;
+  padding: var(--spacing-md);
+}

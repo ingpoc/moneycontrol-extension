@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Moneycontrol Stock Scanner",
-  "version": "1.0.1",
-  "description": "Stock scanner for Moneycontrol with elite candidate filtering",
+  "version": "2.7.0",
+  "description": "Industrial-grade multi-dimensional stock scanner with composite scoring, risk flagging, and quality filters",
   "permissions": [
     "storage",
     "tabs",
     "notifications",
     "activeTab",
-    "sidePanel"
+    "sidePanel",
+    "downloads"
   ],
   "host_permissions": [
     "https://www.moneycontrol.com/*"
@@ -29,7 +30,12 @@
   "content_scripts": [
     {
       "matches": ["https://www.moneycontrol.com/stock-scanner/*"],
-      "js": ["scanner-engine.js", "content.js"],
+      "js": ["scanner-engine.js", "stock-cache.js", "content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.moneycontrol.com/india/stockpricequote/*"],
+      "js": ["pro-extractor.js", "scanner-engine.js", "stock-cache.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

@@ -106,6 +106,163 @@ var STOCK_UI = (function() {
 
     var data = result.data;
 
+    // Detect if this is eternal.json format or our extension format
+    var isEternalFormat = data.company_info || data.current_price_info;
+
+    var html = '';
+
+    if (isEternalFormat) {
+      // Render eternal.json format
+      html += renderEternalFormat(data);
+    } else {
+      // Render our extension format
+      html += renderExtensionFormat(data, result);
+    }
+
+    detailContent.innerHTML = html;
+
+    // Scroll detail view into view
+    detailView.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ============================================
+  // Render Eternal JSON Format
+  // ============================================
+
+  function renderEternalFormat(data) {
+    var html = '';
+
+    // Company Info
+    if (data.company_info) {
+      var info = data.company_info;
+      html += '<div class="detail-section">';
+      html += '<div class="detail-section-title">Company Info</div>';
+      html += '<div class="detail-metrics-grid">';
+      html += createMetricRow('Company', info.name, '');
+      html += createMetricRow('Sector', info.sector, '');
+      html += createMetricRow('Industry', info.industry, '');
+      html += createMetricRow('Exchange', info.exchange, '');
+      html += createMetricRow('Score', info.stock_score + '/100 - ' + info.score_description, '', info.stock_score >= 60);
+      html += '</div></div>';
+    }
+
+    // Current Price Info
+    if (data.current_price_info) {
+      var price = data.current_price_info;
+      var changeClass = price.change >= 0 ? 'positive' : 'negative';
+      var changeSign = price.change >= 0 ? '+' : '';
+
+      html += '<div class="detail-section">';
+      html += '<div class="detail-section-title">Price Info</div>';
+      html += '<div class="detail-metrics-grid">';
+      html += createMetricRow('Current Price', '₹' + price.current_price.toFixed(2), '');
+      html += '<div class="detail-metric">';
+      html += '<span class="detail-metric-label">Change</span>';
+      html += '<span class="detail-metric-value ' + changeClass + '">' + changeSign + '₹' + price.change + ' (' + price.change_percent + '%)</span>';
+      html += '</div>';
+      html += createMetricRow('Day Range', '₹' + price.day_range.low + ' - ₹' + price.day_range.high, '');
+      html += createMetricRow('52W Range', '₹' + price.week_52_range.low + ' - ₹' + price.week_52_range.high, '');
+      html += createMetricRow('Volume', (price.volume / 100000).toFixed(2) + 'L', '');
+      html += createMetricRow('As of', price.as_of_date, '');
+      html += '</div></div>';
+    }
+
+    // Key Metrics
+    if (data.key_metrics) {
+      var metrics = data.key_metrics;
+      html += '<div class="detail-section">';
+      html += '<div class="detail-section-title">Key Metrics</div>';
+      html += '<div class="detail-metrics-grid">';
+      html += createMetricRow('Market Cap', '₹' + (metrics.market_cap_cr || 0).toLocaleString('en-IN') + ' Cr', '');
+      html += createMetricRow('Book Value', '₹' + metrics.book_value_per_share, '');
+      html += createMetricRow('Beta', metrics.beta, '');
+      html += createMetricRow('Dividend Yield', metrics.dividend_yield ? metrics.dividend_yield + '%' : 'N/A', '');
+      html += createMetricRow('52W High', '₹' + metrics.all_time_high, '');
+      html += createMetricRow('52W Low', '₹' + metrics.all_time_low, '');
+      html += '</div></div>';
+    }
+
+    // Fundamental Analysis - Revenue & Earnings
+    if (data['1_fundamental_analysis']) {
+      var fa = data['1_fundamental_analysis'];
+      html += '<div class="detail-section mc-pro">';
+      html += '<div class="detail-section-title">Fundamental Analysis</div>';
+
+      // Revenue & Earnings Growth
+      if (fa.revenue_and_earnings) {
+        var re = fa.revenue_and_earnings;
+        html += '<div class="detail-section-title" style="font-size: 11px; margin-top: 12px;">Revenue & Earnings</div>';
+        html += '<div class="detail-metrics-grid">';
+        if (re.growth_metrics) {
+          var gm = re.growth_metrics;
+          html += createMetricRow('Revenue CAGR (3Y)', gm.revenue_growth_3y_cagr_percent + '%', '');
+          html += createMetricRow('Revenue CAGR (5Y)', gm.revenue_growth_5y_cagr_percent + '%', '');
+          html += createMetricRow('YoY Growth (FY25)', gm.revenue_growth_yoy_fy2025_percent + '%', '', gm.revenue_growth_yoy_fy2025_percent >= 20);
+          html += createMetricRow('Net Profit YoY', gm.net_profit_growth_yoy_fy2025_percent + '%', '', gm.net_profit_growth_yoy_fy2025_percent >= 20);
+        }
+        html += '<div style="grid-column: span 2; margin-top: 8px; padding: 6px; background: var(--bg-tertiary); border-radius: 4px;">';
+        html += '<div style="font-size: 10px; color: var(--text-tertiary);">Trend Analysis</div>';
+        html += '<div style="font-size: 11px; color: var(--text-secondary);">' + (re.trend_analysis || '') + '</div>';
+        html += '</div>';
+        html += '</div></div>';
+      }
+
+      // Profit Margins
+      if (fa.profit_margins) {
+        var pm = fa.profit_margins;
+        html += '<div class="detail-section-title" style="font-size: 11px; margin-top: 12px;">Profit Margins (FY2025)</div>';
+        html += '<div class="detail-metrics-grid">';
+        html += createMetricRow('Gross Margin', pm.fy2025.gross_profit_margin_percent + '%', '');
+        html += createMetricRow('Operating Margin', pm.fy2025.operating_margin_percent + '%', '');
+        html += createMetricRow('Net Margin', pm.fy2025.net_profit_margin_percent + '%', '', pm.fy2025.net_profit_margin_percent >= 5);
+        html += '</div>';
+        if (pm.margin_trend) {
+          html += '<div style="font-size: 10px; color: var(--text-tertiary); margin-top: 4px;">' + pm.margin_trend + '</div>';
+        }
+      }
+
+      // Debt & ROE
+      html += '<div class="detail-metrics-grid" style="margin-top: 12px;">';
+      if (fa.debt_to_equity_ratio) {
+        var de = fa.debt_to_equity_ratio;
+        html += createMetricRow('D/E Ratio', de.fy2025, '', de.fy2025 === 0, de.analysis ? de.analysis.split('.')[0] : '');
+      }
+      if (fa.return_on_equity_roe) {
+        var roe = fa.return_on_equity_roe;
+        html += createMetricRow('ROE (FY25)', roe.fy2025_percent + '%', '', roe.fy2025_percent >= 15);
+      }
+      html += '</div>';
+      html += '</div>';
+    }
+
+    // Valuation Metrics
+    if (data['2_valuation_metrics']) {
+      var vm = data['2_valuation_metrics'];
+      html += '<div class="detail-section">';
+      html += '<div class="detail-section-title">Valuation</div>';
+      html += '<div class="detail-metrics-grid">';
+      if (vm.pe_ratio) {
+        var pe = vm.pe_ratio;
+        html += createMetricRow('PE (TTM)', pe.ttm, '', pe.ttm <= 50);
+        html += createMetricRow('Sector Avg PE', pe.sector_average, '');
+      }
+      if (vm.pb_ratio) {
+        var pb = vm.pb_ratio;
+        html += createMetricRow('P/B Ratio', pb.current || pb.fy2025, '');
+      }
+      html += '</div></div>';
+    }
+
+    return html;
+  }
+
+  // ============================================
+  // Render Extension Format (Our current format)
+  // ============================================
+
+  function renderExtensionFormat(data, result) {
+    var html = '';
+
     // Handle different data formats (scanner vs cache)
     var profitGrowth = data.profitGrowth || data.netProfitGrowth || 0;
     var salesGrowth = data.salesGrowth || data.revenueGrowth || 0;
@@ -118,8 +275,6 @@ var STOCK_UI = (function() {
     var deRatio = data.deRatio || data.debtToEquity || 0;
     var compositeScore = data.compositeScore || 0;
     var url = data.url || '';
-
-    var html = '';
 
     // Core Metrics
     html += '<div class="detail-section">';
@@ -195,10 +350,7 @@ var STOCK_UI = (function() {
     html += '</div>';
     html += '</div>';
 
-    detailContent.innerHTML = html;
-
-    // Scroll detail view into view
-    detailView.scrollIntoView({ behavior: 'smooth' });
+    return html;
   }
 
   function renderMCProSection(mcPro, compositeScore) {

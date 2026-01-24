@@ -314,7 +314,7 @@ var STOCK_STORAGE = (function() {
   // ============================================
 
   function loadStockCacheFromStorage() {
-    console.log('[STORAGE] Load button clicked');
+    console.log('[STORAGE] Load button clicked - loading individual stock JSON files');
 
     getDirectoryHandle().then(function(dirHandle) {
       if (!dirHandle) {
@@ -342,12 +342,16 @@ var STOCK_STORAGE = (function() {
     }).then(async function(validHandle) {
       updateFolderStatus('Connected');
 
-      // Collect file handles from async iterator
-      var cacheFiles = [];
+      // Collect individual stock JSON files (not cache files)
+      var stockFiles = [];
       try {
         for await (var handle of validHandle.values()) {
-          if (handle.kind === 'file' && handle.name.indexOf('stock-cache-') === 0) {
-            cacheFiles.push(handle);
+          // Load individual stock JSON files (not cache files, not eternal analysis files)
+          if (handle.kind === 'file' && handle.name.endsWith('.json') &&
+              !handle.name.startsWith('stock-cache-') &&
+              !handle.name.startsWith('scan-results-') &&
+              !handle.name.startsWith('eternal_ltd_')) {
+            stockFiles.push(handle);
           }
         }
       } catch (iterErr) {
@@ -355,44 +359,49 @@ var STOCK_STORAGE = (function() {
         throw new Error('Could not read folder contents: ' + iterErr.message);
       }
 
-      if (cacheFiles.length === 0) {
+      if (stockFiles.length === 0) {
         document.getElementById('stocksLoadedCount').textContent = '0';
-        showNotification('No Cache Files', 'No stock cache files found in folder. Run a scan first.');
+        showNotification('No Stock Files', 'No individual stock JSON files found. Run a scan first.');
         return;
       }
 
-      cacheFiles.sort(function(a, b) {
-        return b.name.localeCompare(a.name);
-      });
+      console.log('[STORAGE] Found', stockFiles.length, 'individual stock files');
 
-      var latestFile = cacheFiles[0];
-      console.log('[STORAGE] Loading latest file:', latestFile.name);
-
-      return latestFile.getFile().then(function(file) {
-        return file.text();
-      }).then(function(text) {
+      // Load all individual stock JSONs
+      var loadedStocks = {};
+      for (var i = 0; i < stockFiles.length; i++) {
         try {
+          var file = await stockFiles[i].getFile();
+          var text = await file.text();
           var data = JSON.parse(text);
-          var loadedCache = data.stocks || {};
-          var count = Object.keys(loadedCache).length;
 
-          console.log('[STORAGE] Parsed', count, 'stocks from cache');
-          document.getElementById('stocksLoadedCount').textContent = count;
+          // Handle both formats: { name, data: {...} } and eternal format
+          var stockName = data.name || data.data?.name || stockFiles[i].name.replace('.json', '');
+          var stockData = data.data || data;
 
-          // Set cache in STOCK_UI module
-          STOCK_UI.setLoadedStockCache(loadedCache);
-
-          showNotification('Loaded Successfully', count + ' stocks loaded from cache');
-
-          // Show all stocks
-          document.getElementById('stockSearchInput').value = '';
-          STOCK_UI.searchStocks();
-
-        } catch (e) {
-          console.error('[STORAGE] Parse error:', e);
-          showNotification('Parse Error', 'Failed to parse cache file. It may be corrupted.');
+          loadedStocks[stockName.toLowerCase()] = {
+            name: stockName,
+            data: stockData,
+            cached: { timestamp: data.timestamp || Date.now() }
+          };
+        } catch (fileErr) {
+          console.error('[STORAGE] Error loading file', stockFiles[i].name, ':', fileErr);
         }
-      });
+      }
+
+      var count = Object.keys(loadedStocks).length;
+      console.log('[STORAGE] Loaded', count, 'stocks from individual files');
+      document.getElementById('stocksLoadedCount').textContent = count;
+
+      // Set cache in STOCK_UI module
+      STOCK_UI.setLoadedStockCache(loadedStocks);
+
+      showNotification('Loaded Successfully', count + ' stocks loaded from individual files');
+
+      // Show all stocks
+      document.getElementById('stockSearchInput').value = '';
+      STOCK_UI.searchStocks();
+
     }).catch(function(err) {
       console.error('[STORAGE] Error:', err);
       updateFolderStatus('Error');

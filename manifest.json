@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Moneycontrol Stock Scanner",
-  "version": "2.7.0",
-  "description": "Industrial-grade multi-dimensional stock scanner with composite scoring, risk flagging, and quality filters",
+  "version": "3.0.0",
+  "description": "Industrial-grade scanner with MC Pro integration - extracts ROE/ROCE via DOM selectors, MC Score, SWOT, Technical Ratings, Analyst Consensus",
   "permissions": [
     "storage",
     "tabs",
@@ -30,12 +30,12 @@
   "content_scripts": [
     {
       "matches": ["https://www.moneycontrol.com/stock-scanner/*"],
-      "js": ["scanner-engine.js", "stock-cache.js", "content.js"],
+      "js": ["scanner-engine.js", "stock-cache.js", "elite-engine.js", "enhanced-extractor.js", "content.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.moneycontrol.com/india/stockpricequote/*"],
-      "js": ["pro-extractor.js", "scanner-engine.js", "stock-cache.js", "content.js"],
+      "js": ["pro-extractor.js", "scanner-engine.js", "stock-cache.js", "elite-engine.js", "enhanced-extractor.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

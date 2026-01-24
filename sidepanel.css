@@ -730,6 +730,14 @@ body {
   margin-bottom: var(--spacing-md);
 }
 
+.search-section .btn-secondary {
+  width: auto;
+}
+
+.search-section .btn-text {
+  align-self: flex-start;
+}
+
 .search-input {
   width: 100%;
   padding: 10px var(--spacing-md);
@@ -798,7 +806,14 @@ body {
   border-radius: 6px;
   margin-bottom: var(--spacing-sm);
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: all 0.15s ease;
+}
+
+.search-result-item:hover {
+  border-color: var(--accent);
+  background: var(--bg-tertiary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .search-result-item:hover {
@@ -905,4 +920,686 @@ body {
   color: var(--text-tertiary);
   text-align: center;
   padding: var(--spacing-md);
+}
+
+/* ============================================
+   MC Pro Enhanced UI Styles (v3.0)
+   ============================================ */
+
+/* ============================================
+   Advisor Tab Styles
+   ============================================ */
+
+/* Advisor Actions */
+.advisor-actions {
+  margin-bottom: var(--spacing-md);
+}
+
+/* Opportunities List */
+.opportunities {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.opportunities-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.opportunity-card {
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.opportunity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+}
+
+.opportunity-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.opportunity-meta {
+  display: flex;
+  gap: var(--spacing-xs);
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-xs);
+}
+
+.opportunity-reason {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.opportunity-position {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+
+/* Position size display */
+.position-size {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* Upside percentage badges */
+.upside-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.upside-badge.upside-high {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.upside-badge.upside-medium {
+  background: #fef9c3;
+  color: #854d0e;
+}
+
+.upside-badge.upside-low {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+/* Piotroski badge */
+.piotroski-badge {
+  font-size: 9px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 600;
+}
+
+/* Portfolio Actions Section */
+.portfolio-actions-section,
+.diversification-section,
+.trend-alerts-section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.actions-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.action-card {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-left: 3px solid;
+  border-radius: 4px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.action-card.action-add {
+  border-left-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.action-card.action-reduce {
+  border-left-color: var(--warning);
+  background: #fffbeb;
+}
+
+.action-card.action-exit {
+  border-left-color: var(--danger);
+  background: #fef2f2;
+}
+
+.action-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+}
+
+.action-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.action-details {
+  display: flex;
+  gap: var(--spacing-md);
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+
+.action-reason {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: var(--spacing-xs);
+}
+
+/* New Action Badges */
+.action-badge.BUY {
+  background: var(--success);
+  color: white;
+}
+
+.action-badge.STRONG_BUY {
+  background: #059669;
+  color: white;
+}
+
+.action-badge.ADD {
+  background: #3b82f6;
+  color: white;
+}
+
+.action-badge.REDUCE {
+  background: var(--warning);
+  color: white;
+}
+
+.action-badge.EXIT {
+  background: var(--danger);
+  color: white;
+}
+
+.action-badge.WATCH {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.action-badge.HOLD {
+  background: var(--success);
+  color: white;
+}
+
+/* Alert Cards */
+.alert-card {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-left: 3px solid;
+  border-radius: 4px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.alert-card.alert-high {
+  border-left-color: var(--danger);
+  background: #fef2f2;
+}
+
+.alert-card.alert-medium {
+  border-left-color: var(--warning);
+  background: #fffbeb;
+}
+
+.alert-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-xs);
+}
+
+.alert-type {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.alert-severity {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.alert-card.alert-high .alert-severity {
+  background: var(--danger);
+  color: white;
+}
+
+.alert-card.alert-medium .alert-severity {
+  background: var(--warning);
+  color: white;
+}
+
+.alert-message {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* ============================================
+   Settings Modal
+   ============================================ */
+
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: var(--bg-primary);
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.modal-body {
+  padding: var(--spacing-md);
+  overflow-y: auto;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md);
+  border-top: 1px solid var(--border);
+}
+
+.settings-section {
+  margin-bottom: var(--spacing-md);
+}
+
+.settings-section-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--spacing-sm);
+  display: flex;
+  align-items: center;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.setting-item label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.setting-item input,
+.setting-item select {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.setting-item input:focus,
+.setting-item select:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-primary);
+}
+
+.settings-notification {
+  position: absolute;
+  bottom: var(--spacing-md);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--success);
+  background: var(--bg-primary);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: 4px;
+  border: 1px solid var(--success);
+}
+
+/* Settings button in header */
+.header .btn-text[title="Settings"] {
+  font-size: 14px;
+  padding: 4px 8px;
+}
+
+/* ============================================
+   MC Pro Enhanced UI Styles (v3.0)
+   ============================================ */
+
+/* MC Score Badge (circular) */
+.mc-score-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  flex-shrink: 0;
+}
+
+.mc-score-badge.score-high {
+  background: var(--success);
+}
+
+.mc-score-badge.score-medium {
+  background: var(--warning);
+}
+
+.mc-score-badge.score-low {
+  background: var(--text-tertiary);
+}
+
+/* MC Score inline display */
+.mc-score-inline {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.mc-score-inline.high {
+  background: var(--success);
+  color: white;
+}
+
+.mc-score-inline.medium {
+  background: var(--warning);
+  color: white;
+}
+
+/* SWOT Summary Row */
+.swot-row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.swot-badge {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.swot-badge.strength {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.swot-badge.weakness {
+  background: #fef9c3;
+  color: #854d0e;
+  border: 1px solid #fde047;
+}
+
+.swot-badge.opportunity {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.swot-badge.threat {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+/* Technical Rating Badge */
+.tech-rating-badge {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.tech-rating-badge.very-bullish {
+  background: #166534;
+  color: white;
+}
+
+.tech-rating-badge.bullish {
+  background: var(--success);
+  color: white;
+}
+
+.tech-rating-badge.neutral {
+  background: var(--text-tertiary);
+  color: white;
+}
+
+.tech-rating-badge.bearish {
+  background: var(--warning);
+  color: white;
+}
+
+.tech-rating-badge.very-bearish {
+  background: var(--danger);
+  color: white;
+}
+
+/* Analyst Consensus Bar */
+.analyst-bar-container {
+  margin-top: 6px;
+}
+
+.analyst-bar-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  margin-bottom: 2px;
+}
+
+.analyst-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+}
+
+.analyst-bar-segment {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.analyst-bar-segment.buy {
+  background: var(--success);
+}
+
+.analyst-bar-segment.hold {
+  background: var(--warning);
+}
+
+.analyst-bar-segment.sell {
+  background: var(--danger);
+}
+
+.analyst-summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+/* Target Price Display */
+.target-price {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.target-price .upside {
+  color: var(--success);
+  font-weight: 500;
+}
+
+.target-price .downside {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+/* Enhanced Stock Card for MC Pro */
+.stock-item.mc-pro-enhanced {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stock-item .mc-pro-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.stock-item .mc-pro-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stock-item .mc-pro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Shareholding Trend Indicators */
+.trend-indicator {
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.trend-indicator.up {
+  color: var(--success);
+}
+
+.trend-indicator.down {
+  color: var(--danger);
+}
+
+.trend-indicator.flat {
+  color: var(--text-tertiary);
+}
+
+/* Stock Details View - MC Pro Section */
+.detail-section.mc-pro {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1px solid #bae6fd;
+}
+
+.detail-section.mc-pro .detail-section-title {
+  color: #0369a1;
+}
+
+/* MC Pro Metrics Grid */
+.mc-pro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.mc-pro-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+}
+
+.mc-pro-metric-label {
+  font-size: 9px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+
+.mc-pro-metric-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Dual Score Display */
+.dual-score {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.dual-score .mc-label,
+.dual-score .comp-label {
+  color: var(--text-tertiary);
+}
+
+.dual-score .mc-value {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dual-score .comp-value {
+  color: var(--text-secondary);
+}
+
+.dual-score .separator {
+  color: var(--border);
 }

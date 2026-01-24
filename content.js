@@ -151,16 +151,70 @@ window.MONEYCONTROL_SCANNER = {
   },
 
   // ============================================
-  // PHASE 2: EXTRACT DETAILED METRICS FROM STOCK PAGE
+  // PHASE 3: EXTRACT DETAILED METRICS FROM STOCK PAGE (MC Pro Enhanced)
   // ============================================
-  // Extract ROE, D/E, ROCE, PEG, industry PE, market cap, etc.
+  // Extract ROE, D/E, ROCE, PEG, industry PE, plus MC Pro metrics
   extractStockDetails: function() {
-    // Use PRO_EXTRACTOR if available (on stock detail pages)
+    // Use ENHANCED_EXTRACTOR if available (uses PRO_EXTRACTOR internally)
+    if (window.ENHANCED_EXTRACTOR && typeof window.ENHANCED_EXTRACTOR.extractStockData === 'function') {
+      console.log('[MONEYCONTROL_SCANNER] Using ENHANCED_EXTRACTOR v2.0 for detailed extraction');
+      var enhancedData = window.ENHANCED_EXTRACTOR.extractStockData();
+
+      // Map to legacy format for backward compatibility
+      return {
+        name: enhancedData.name || '',
+        roe: enhancedData.profitability.roe || enhancedData.roe || 0,
+        deRatio: enhancedData.financial.deRatio || enhancedData.deRatio || 0,
+        roce: enhancedData.profitability.roce || enhancedData.roce || 0,
+        npm: enhancedData.profitability.npm || enhancedData.npm || 0,
+        pb: enhancedData.valuation.pb || enhancedData.pb || 0,
+        peg: enhancedData.valuation.peg || enhancedData.peg || 0,
+        pegProfit: enhancedData.valuation.peg || 0,
+        industryPE: enhancedData.valuation.sectorPE || 0,
+        sectorPE: enhancedData.valuation.sectorPE || 0,
+        pe: enhancedData.valuation.pe || enhancedData.pe || 0,
+        eps: enhancedData.valuation.eps || 0,
+        peVsSector: enhancedData.valuation.peVsSector || 0,
+        pbVsSector: enhancedData.valuation.pbVsSector || 0,
+        promoterHolding: 0,
+        fiiHolding: 0,
+        diiHolding: 0,
+        revenueGrowth: enhancedData.growth.revenueGrowth || enhancedData.salesGrowth || 0,
+        netProfitGrowth: enhancedData.growth.netProfitGrowth || enhancedData.profitGrowth || 0,
+        url: enhancedData.url,
+        timestamp: enhancedData.timestamp,
+        source: 'ENHANCED_EXTRACTOR_V2',
+        // MC Pro exclusive metrics
+        mcPro: enhancedData.mcPro || {
+          mcScore: 0,
+          piotroskiScore: 0,
+          swot: { s: 0, w: 0, o: 0, t: 0 },
+          technicalRating: '',
+          analyst: {
+            buyPct: 0,
+            holdPct: 0,
+            sellPct: 0,
+            targetHigh: 0,
+            targetMean: 0,
+            targetLow: 0
+          },
+          shareholding: {
+            fiiTrend: 'flat',
+            diiTrend: 'flat'
+          }
+        },
+        // Additional fields from enhanced data
+        sector: enhancedData.sector,
+        marketCap: enhancedData.marketCap
+      };
+    }
+
+    // Fallback: Try PRO_EXTRACTOR directly (for backward compatibility)
     if (window.PRO_EXTRACTOR && typeof window.PRO_EXTRACTOR.extractStockData === 'function') {
-      console.log('[MONEYCONTROL_SCANNER] Using PRO_EXTRACTOR for detailed extraction');
+      console.log('[MONEYCONTROL_SCANNER] Using PRO_EXTRACTOR v3.0 for detailed extraction');
       var proData = window.PRO_EXTRACTOR.extractStockData();
 
-      // Map PRO_EXTRACTOR data to legacy format
+      // Map PRO_EXTRACTOR data to enhanced format with MC Pro fields
       return {
         name: proData.name || '',
         roe: proData.profitability.roe || 0,
@@ -183,7 +237,26 @@ window.MONEYCONTROL_SCANNER = {
         netProfitGrowth: proData.growth.netProfitGrowth || 0,
         url: proData.url,
         timestamp: proData.timestamp,
-        source: 'PRO_EXTRACTOR'
+        source: 'PRO_EXTRACTOR_V3',
+        // MC Pro exclusive metrics
+        mcPro: {
+          mcScore: proData.mcPro.mcScore || 0,
+          piotroskiScore: proData.mcPro.piotroskiScore || 0,
+          swot: proData.mcPro.swot || { s: 0, w: 0, o: 0, t: 0 },
+          technicalRating: proData.mcPro.technicalRating || '',
+          analyst: proData.mcPro.analyst || {
+            buyPct: 0,
+            holdPct: 0,
+            sellPct: 0,
+            targetHigh: 0,
+            targetMean: 0,
+            targetLow: 0
+          },
+          shareholding: proData.mcPro.shareholding || {
+            fiiTrend: 'flat',
+            diiTrend: 'flat'
+          }
+        }
       };
     }
 

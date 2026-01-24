@@ -155,7 +155,48 @@ window.MONEYCONTROL_SCANNER = {
   // ============================================
   // Extract ROE, D/E, ROCE, PEG, industry PE, plus MC Pro metrics
   extractStockDetails: function() {
-    // Use ENHANCED_EXTRACTOR if available (uses PRO_EXTRACTOR internally)
+    // PRIORITY 1: Use HISTORICAL_EXTRACTOR for rich eternal.json format
+    if (window.HISTORICAL_EXTRACTOR && typeof window.HISTORICAL_EXTRACTOR.extractStockData === 'function') {
+      console.log('[MONEYCONTROL_SCANNER] Using HISTORICAL_EXTRACTOR v1.0 for rich data extraction');
+      var historicalData = window.HISTORICAL_EXTRACTOR.extractStockData();
+
+      // Return in eternal.json format with backward compatibility
+      return {
+        // Eternal JSON format (rich)
+        eternal_format: true,
+        stock_symbol: historicalData.stock_symbol,
+        analysis_date: historicalData.analysis_date,
+        data_source: historicalData.data_source,
+        company_info: historicalData.company_info,
+        current_price_info: historicalData.current_price_info,
+        key_metrics: historicalData.key_metrics,
+        fundamental_analysis: historicalData.fundamental_analysis,
+        valuation_metrics: historicalData.valuation_metrics,
+        growth_potential: historicalData.growth_potential,
+        risk_metrics: historicalData.risk_metrics,
+        market_conditions: historicalData.market_conditions,
+        qualitative_factors: historicalData.qualitative_factors,
+        metadata: historicalData.metadata,
+
+        // Legacy format for backward compatibility
+        name: historicalData.company_info.name || '',
+        roe: historicalData.fundamental_analysis?.return_on_equity_roe?.fy2025_percent || 0,
+        deRatio: historicalData.fundamental_analysis?.debt_to_equity_ratio?.fy2025 || 0,
+        roce: historicalData.fundamental_analysis?.additional_return_ratios?.roce_return_on_capital_employed?.fy2025_percent || 0,
+        npm: historicalData.fundamental_analysis?.profit_margins?.fy2025?.net_profit_margin_percent || 0,
+        pb: historicalData.valuation_metrics?.pb_ratio_price_to_book?.fy2025 || 0,
+        peg: 0, // Will be calculated
+        industryPE: historicalData.valuation_metrics?.pe_ratio_price_to_earnings?.sector_average || 0,
+        sectorPE: historicalData.valuation_metrics?.pe_ratio_price_to_earnings?.sector_average || 0,
+        pe: historicalData.valuation_metrics?.pe_ratio_price_to_earnings?.current_fy2025 || 0,
+        eps: 0,
+        url: window.location.href,
+        timestamp: Date.now(),
+        source: 'HISTORICAL_EXTRACTOR_V1'
+      };
+    }
+
+    // PRIORITY 2: Use ENHANCED_EXTRACTOR if available (uses PRO_EXTRACTOR internally)
     if (window.ENHANCED_EXTRACTOR && typeof window.ENHANCED_EXTRACTOR.extractStockData === 'function') {
       console.log('[MONEYCONTROL_SCANNER] Using ENHANCED_EXTRACTOR v2.0 for detailed extraction');
       var enhancedData = window.ENHANCED_EXTRACTOR.extractStockData();

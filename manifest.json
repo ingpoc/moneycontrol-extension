@@ -30,12 +30,12 @@
   "content_scripts": [
     {
       "matches": ["https://www.moneycontrol.com/stock-scanner/*"],
-      "js": ["scanner-engine.js", "stock-cache.js", "elite-engine.js", "enhanced-extractor.js", "content.js"],
+      "js": ["src/core/scanner-engine.js", "src/core/stock-cache.js", "src/core/elite-engine.js", "src/data/enhanced-extractor.js", "src/content.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.moneycontrol.com/india/stockpricequote/*"],
-      "js": ["pro-extractor.js", "scanner-engine.js", "stock-cache.js", "elite-engine.js", "enhanced-extractor.js", "content.js"],
+      "js": ["src/core/pro-extractor.js", "src/core/scanner-engine.js", "src/core/stock-cache.js", "src/core/elite-engine.js", "src/data/enhanced-extractor.js", "src/content.js"],
       "run_at": "document_idle"
     }
   ],

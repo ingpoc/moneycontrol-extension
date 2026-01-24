@@ -383,29 +383,34 @@
 
   <!-- Scripts: Load in dependency order -->
   <!-- Core: No dependencies -->
-  <script src="scanner-engine.js"></script>
-  <script src="stock-cache.js"></script>
-  <script src="pro-extractor.js"></script>
+  <script src="src/core/scanner-engine.js"></script>
+  <script src="src/core/stock-cache.js"></script>
+  <script src="src/core/pro-extractor.js"></script>
+  <script src="src/core/elite-engine.js"></script>
 
-  <!-- Modules: Depend on core -->
-  <script src="stock-storage.js"></script>
-  <script src="stock-fetcher.js"></script>
+  <!-- Data: Depend on core -->
+  <script src="src/data/stock-storage.js"></script>
+  <script src="src/data/stock-fetcher.js"></script>
+  <script src="src/data/enhanced-extractor.js"></script>
 
-  <!-- New Investment Decision Modules -->
-  <script src="elite-engine.js"></script>
-  <script src="position-sizer.js"></script>
-  <script src="opportunity-scanner.js"></script>
-  <script src="enhanced-extractor.js"></script>
-  <script src="trend-alert.js"></script>
-  <script src="diversification.js"></script>
-  <script src="settings-ui.js"></script>
+  <!-- Decision: Investment decision logic -->
+  <script src="src/decision/position-sizer.js"></script>
+  <script src="src/decision/opportunity-scanner.js"></script>
+  <script src="src/decision/trend-alert.js"></script>
+  <script src="src/decision/diversification.js"></script>
 
-  <!-- UI Modules: Depend on core/modules -->
-  <script src="scanner-ui.js"></script>
-  <script src="stock-ui.js"></script>
-  <script src="portfolio-ui.js"></script>
-  <script src="advisor-ui.js"></script>
-  <script src="export-handler.js"></script>
+  <!-- UI: Depend on all modules -->
+  <script src="src/ui/scanner-ui.js"></script>
+  <script src="src/ui/stock-ui.js"></script>
+  <script src="src/ui/portfolio-ui.js"></script>
+  <script src="src/ui/advisor-ui.js"></script>
+  <script src="src/ui/settings-ui.js"></script>
+
+  <!-- Utils: Utility modules -->
+  <script src="src/utils/export-handler.js"></script>
+
+  <!-- Content Script -->
+  <script src="src/content.js"></script>
 
   <!-- Main Controller: Orchestrates all modules -->
   <script src="sidepanel.js"></script>

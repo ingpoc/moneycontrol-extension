@@ -1,1 +1,35 @@
+# MCP configuration (user-specific)
 mcp/
+
+# Data files (user portfolio, test data)
+*.csv
+holdings.csv
+portfolio*.csv
+
+# JSON data files (test/user data)
+*_data.json
+stock_cache.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build output
+dist/
+build/
+*.crx
+*.pem
+
+# Node modules (if any)
+node_modules/

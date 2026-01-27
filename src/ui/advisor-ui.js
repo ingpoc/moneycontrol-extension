@@ -61,6 +61,45 @@ var ADVISOR_UI = (function() {
       return;
     }
 
+    // Priority 1: Try JSON-based buy opportunities
+    if (window.PORTFOLIO_UI && window.PORTFOLIO_UI.generateBuyOpportunities) {
+      console.log('[ADVISOR_UI] Using JSON-based buy opportunities...');
+
+      PORTFOLIO_UI.generateBuyOpportunities().then(function(jsonOpportunities) {
+        if (jsonOpportunities.length > 0) {
+          console.log('[ADVISOR_UI] Found ' + jsonOpportunities.length + ' JSON-based opportunities');
+          PORTFOLIO_UI.renderBuyOpportunities(jsonOpportunities);
+        } else {
+          // Fall back to scanner-based opportunities
+          console.log('[ADVISOR_UI] No JSON opportunities, using scanner-based...');
+          refreshFromScanner(portfolio, scannerResults);
+        }
+      }).catch(function(err) {
+        console.error('[ADVISOR_UI] JSON opportunities error:', err);
+        refreshFromScanner(portfolio, scannerResults);
+      });
+
+      // Also run scanner-based analysis for portfolio actions
+      if (window.OPPORTUNITY_SCANNER) {
+        var analysis = window.OPPORTUNITY_SCANNER.analyzePortfolio(portfolio, scannerResults);
+
+        portfolioActions = {
+          addPositions: analysis.addPositions || [],
+          reducePositions: analysis.reducePositions || [],
+          exitCandidates: analysis.exitCandidates || []
+        };
+
+        saveState();
+        renderPortfolioActions();
+        renderDiversificationAlerts(analysis.diversificationAlerts || []);
+      }
+    } else {
+      // Fall back to original scanner-based approach
+      refreshFromScanner(portfolio, scannerResults);
+    }
+  }
+
+  function refreshFromScanner(portfolio, scannerResults) {
     // Use OPPORTUNITY_SCANNER to analyze
     if (window.OPPORTUNITY_SCANNER) {
       var analysis = window.OPPORTUNITY_SCANNER.analyzePortfolio(portfolio, scannerResults);
@@ -81,7 +120,7 @@ var ADVISOR_UI = (function() {
       renderPortfolioActions();
       renderDiversificationAlerts(analysis.diversificationAlerts || []);
 
-      console.log('[ADVISOR_UI] Found ' + buyOpportunities.length + ' buy opportunities');
+      console.log('[ADVISOR_UI] Found ' + buyOpportunities.length + ' scanner-based buy opportunities');
     } else {
       console.error('[ADVISOR_UI] OPPORTUNITY_SCANNER not loaded');
     }

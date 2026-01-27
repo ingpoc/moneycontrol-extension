@@ -493,6 +493,222 @@ var PORTFOLIO_UI = (function() {
   }
 
   // ============================================
+  // BUY OPPORTUNITIES - JSON-Based
+  // ============================================
+
+  function generateBuyOpportunities() {
+    return new Promise(function(resolve) {
+      // Get all saved JSON files
+      STOCK_STORAGE.listAllStockJSONs().then(function(jsons) {
+        if (jsons.length === 0) {
+          resolve([]);
+          return;
+        }
+
+        // Evaluate all JSONs for Elite status
+        var eliteResults = ELITE_ENGINE.evaluateAllJSONs(jsons);
+
+        // Get current holdings for exclusion
+        var holdingNames = portfolioData.map(function(h) {
+          return h.instrument.toLowerCase().replace(/\s+/g, '').replace(/[.\-]/g, '');
+        });
+
+        // Filter out stocks already in portfolio
+        var opportunities = eliteResults.filter(function(item) {
+          var stockName = item.stock.company_info ?
+            item.stock.company_info.name.toLowerCase().replace(/\s+/g, '').replace(/[.\-]/g, '') :
+            item.stock.stock_symbol.toLowerCase();
+
+          var inPortfolio = holdingNames.some(function(holding) {
+            return holding === stockName ||
+                   holding.indexOf(stockName) > -1 ||
+                   stockName.indexOf(holding) > -1;
+          });
+
+          return !inPortfolio;
+        });
+
+        // Build opportunity objects
+        var buyOpportunities = opportunities.map(function(item) {
+          var json = item.stock;
+          var eliteResult = item.eliteResult;
+          var companyInfo = json.company_info || {};
+          var priceInfo = json.current_price_info || {};
+          var growth = json.growth_potential || {};
+
+          // Calculate upside
+          var upside = 0;
+          if (growth.analyst_forecasts && growth.analyst_forecasts.price_targets) {
+            var targetMean = growth.analyst_forecasts.price_targets.mean_target || 0;
+            var currentPrice = priceInfo.current_price || 0;
+            if (targetMean > 0 && currentPrice > 0) {
+              upside = ((targetMean - currentPrice) / currentPrice * 100).toFixed(1);
+            }
+          }
+
+          // Determine action strength
+          var action = 'BUY';
+          var actionClass = 'action-BUY';
+          if (eliteResult.confidenceScore >= 90 && parseFloat(upside) >= 30) {
+            action = 'STRONG BUY';
+            actionClass = 'action-STRONG-BUY';
+          } else if (eliteResult.confidenceScore >= 70) {
+            action = 'BUY';
+            actionClass = 'action-BUY';
+          } else {
+            action = 'CONSIDER';
+            actionClass = 'action-CONSIDER';
+          }
+
+          // Calculate suggested allocation using POSITION_SIZER if available
+          var suggestedAllocation = '2-3%';
+          if (window.POSITION_SIZER && window.POSITION_SIZER.calculate) {
+            var positionResult = POSITION_SIZER.calculate({
+              name: companyInfo.name,
+              compositeScore: eliteResult.confidenceScore,
+              tier: 'elite',
+              riskFlags: json.risk_metrics ? json.risk_metrics.company_specific_risks : []
+            });
+            suggestedAllocation = positionResult.allocation + '%';
+          }
+
+          return {
+            stockSymbol: json.stock_symbol,
+            stockName: companyInfo.name || json.stock_symbol,
+            sector: companyInfo.sector || 'Unknown',
+            currentPrice: priceInfo.current_price || 0,
+            targetPrice: growth.analyst_forecasts?.price_targets?.mean_target || 0,
+            upside: parseFloat(upside) || 0,
+            mcScore: companyInfo.stock_score || 0,
+            confidenceScore: eliteResult.confidenceScore,
+            action: action,
+            actionClass: actionClass,
+            reason: generateBuyReason(json, eliteResult),
+            suggestedAllocation: suggestedAllocation,
+            bonusSignals: eliteResult.bonusSignals || [],
+            jsonDate: json.metadata?.scraped_date || json.analysis_date,
+            json: json // Keep reference for details view
+          };
+        });
+
+        // Sort by confidence score descending
+        buyOpportunities.sort(function(a, b) {
+          return b.confidenceScore - a.confidenceScore;
+        });
+
+        resolve(buyOpportunities.slice(0, 10)); // Top 10 opportunities
+      }).catch(function(err) {
+        console.error('[PORTFOLIO_UI] Error generating buy opportunities:', err);
+        resolve([]);
+      });
+    });
+  }
+
+  function generateBuyReason(json, eliteResult) {
+    var reasons = [];
+    var companyInfo = json.company_info || {};
+    var fundamental = json.fundamental_analysis || {};
+
+    // MC Score
+    if (companyInfo.stock_score >= 70) {
+      reasons.push('Strong MC Score (' + companyInfo.stock_score + '/100)');
+    }
+
+    // Zero debt
+    if (fundamental.debt_to_equity_ratio && fundamental.debt_to_equity_ratio.fy2025 === 0) {
+      reasons.push('Zero debt');
+    }
+
+    // High growth
+    if (fundamental.revenue_and_earnings?.growth_metrics?.revenue_growth_3y_cagr_percent >= 30) {
+      reasons.push('High growth (' + fundamental.revenue_and_earnings.growth_metrics.revenue_growth_3y_cagr_percent.toFixed(0) + '% CAGR)');
+    }
+
+    // Bonus signals
+    if (eliteResult.bonusSignals && eliteResult.bonusSignals.length > 0) {
+      var bonusNames = eliteResult.bonusSignals.slice(0, 2).map(function(b) { return b.name; });
+      reasons.push(bonusNames.join(', '));
+    }
+
+    // Analyst consensus
+    var growth = json.growth_potential || {};
+    if (growth.analyst_forecasts?.recommendations?.buy_percent >= 70) {
+      reasons.push(growth.analyst_forecasts.recommendations.buy_percent + '% Buy ratings');
+    }
+
+    return reasons.slice(0, 3).join(' | ') || 'Meets Elite criteria';
+  }
+
+  function renderBuyOpportunities(opportunities) {
+    var container = document.getElementById('buyOpportunitiesList');
+
+    if (!container) {
+      console.log('[PORTFOLIO_UI] Buy opportunities container not found');
+      return;
+    }
+
+    if (opportunities.length === 0) {
+      container.innerHTML = '<div class="empty">No buy opportunities found. Scrape stocks to JSON first.</div>';
+      return;
+    }
+
+    container.innerHTML = '';
+
+    opportunities.forEach(function(opp) {
+      var item = document.createElement('div');
+      item.className = 'opportunity-item ' + opp.actionClass;
+
+      var upsideClass = opp.upside >= 30 ? 'upside-high' : opp.upside >= 15 ? 'upside-medium' : 'upside-low';
+
+      // Bonus signals display
+      var bonusHtml = '';
+      if (opp.bonusSignals && opp.bonusSignals.length > 0) {
+        bonusHtml = '<div class="bonus-signals">';
+        opp.bonusSignals.slice(0, 3).forEach(function(bonus) {
+          bonusHtml += '<span class="bonus-badge">' + bonus.name + '</span>';
+        });
+        bonusHtml += '</div>';
+      }
+
+      item.innerHTML = `
+        <div class="opportunity-header">
+          <div class="opportunity-name">
+            <span class="stock-name">${opp.stockName}</span>
+            <span class="stock-sector">${opp.sector}</span>
+          </div>
+          <span class="action-badge ${opp.action.replace(' ', '-')}">${opp.action}</span>
+        </div>
+        <div class="opportunity-metrics">
+          <div class="metric">
+            <span class="metric-label">Price</span>
+            <span class="metric-value">₹${opp.currentPrice.toFixed(2)}</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Target</span>
+            <span class="metric-value">₹${opp.targetPrice.toFixed(0)}</span>
+          </div>
+          <div class="metric ${upsideClass}">
+            <span class="metric-label">Upside</span>
+            <span class="metric-value">${opp.upside >= 0 ? '+' : ''}${opp.upside}%</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Confidence</span>
+            <span class="metric-value">${opp.confidenceScore}%</span>
+          </div>
+        </div>
+        <div class="opportunity-reason">${opp.reason}</div>
+        ${bonusHtml}
+        <div class="opportunity-footer">
+          <span class="allocation">Suggested: ${opp.suggestedAllocation}</span>
+          <span class="json-date">Data: ${new Date(opp.jsonDate).toLocaleDateString()}</span>
+        </div>
+      `;
+
+      container.appendChild(item);
+    });
+  }
+
+  // ============================================
   // Event Handlers
   // ============================================
 
@@ -537,7 +753,10 @@ var PORTFOLIO_UI = (function() {
     renderRecommendations: renderRecommendations,
     analyzePortfolio: analyzePortfolio,
     clearPortfolio: clearPortfolio,
-    setupEventHandlers: setupEventHandlers
+    setupEventHandlers: setupEventHandlers,
+    // BUY Opportunities (JSON-based)
+    generateBuyOpportunities: generateBuyOpportunities,
+    renderBuyOpportunities: renderBuyOpportunities
   };
 
 })();

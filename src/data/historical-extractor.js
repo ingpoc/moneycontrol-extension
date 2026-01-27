@@ -1,23 +1,27 @@
 // ============================================
-// HISTORICAL DATA EXTRACTOR v1.0
+// HISTORICAL DATA EXTRACTOR v2.0
 // ============================================
-// Extracts 5-year financials, quarterly data, and trends
-// from Moneycontrol financials section
+// Extracts comprehensive stock data in eternal.json format
+// Improved DOM parsing and multiple extraction strategies
 
 window.HISTORICAL_EXTRACTOR = {
-  version: '1.0',
+  version: '2.0',
 
   // ============================================
   // MAIN EXTRACTION - Eternal JSON Format
   // ============================================
   extractStockData: function() {
-    console.log('[HISTORICAL_EXTRACTOR v1.0] Starting extraction...');
+    console.log('[HISTORICAL_EXTRACTOR v2.0] Starting extraction...');
+
+    // Extract company info first to get name for symbol fallback
+    var companyInfo = this.extractCompanyInfo();
+    var stockSymbol = this.extractStockSymbol() || this.deriveSymbolFromName(companyInfo.name);
 
     var data = {
-      stock_symbol: this.extractStockSymbol(),
+      stock_symbol: stockSymbol,
       analysis_date: new Date().toISOString().split('T')[0],
       data_source: 'Moneycontrol',
-      company_info: this.extractCompanyInfo(),
+      company_info: companyInfo,
       current_price_info: this.extractCurrentPriceInfo(),
       key_metrics: this.extractKeyMetrics(),
       fundamental_analysis: this.extractFundamentalAnalysis(),
@@ -26,15 +30,25 @@ window.HISTORICAL_EXTRACTOR = {
       risk_metrics: this.extractRiskMetrics(),
       market_conditions: this.extractMarketConditions(),
       qualitative_factors: this.extractQualitativeFactors(),
+      analysis_summary_and_recommendation: this.generateAnalysisSummary(companyInfo),
       metadata: {
         scraped_date: new Date().toISOString(),
         data_source: 'Moneycontrol.com',
-        stock_url: window.location.href
+        stock_url: window.location.href,
+        analysis_type: 'Comprehensive Fundamental & Valuation Analysis',
+        disclaimer: 'This analysis is for informational purposes only. Not investment advice.'
       }
     };
 
-    console.log('[HISTORICAL_EXTRACTOR] Extracted data for:', data.company_info.name);
+    console.log('[HISTORICAL_EXTRACTOR v2.0] Extracted data for:', data.company_info.name);
     return data;
+  },
+
+  // Derive stock symbol from company name
+  deriveSymbolFromName: function(name) {
+    if (!name) return 'UNKNOWN';
+    // Take first word, uppercase, remove special chars
+    return name.split(/[\s,\.]+/)[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
   },
 
   // ============================================
@@ -56,26 +70,90 @@ window.HISTORICAL_EXTRACTOR = {
   // COMPANY INFO
   // ============================================
   extractCompanyInfo: function() {
-    const h1 = document.querySelector('h1.pcstname, h1.company_name');
-    const name = h1 ? h1.textContent.trim() : '';
-
-    // Extract sector from breadcrumbs or page
-    const breadcrumbs = document.querySelectorAll('.breadcrumb a, .breadcrumbs a');
-    let sector = 'Unknown', industry = 'Unknown';
-    for (let crumb of breadcrumbs) {
-      const text = crumb.textContent.trim();
-      if (text !== 'Home' && text !== 'Stock' && text !== 'Quotes') {
-        sector = text;
+    // Strategy 1: Try h1 with specific classes
+    let name = '';
+    const h1Selectors = ['h1.pcstname', 'h1.company_name', 'h1.stkhd', 'h1'];
+    for (const selector of h1Selectors) {
+      const el = document.querySelector(selector);
+      if (el && el.textContent.trim()) {
+        name = el.textContent.trim();
+        break;
       }
     }
 
-    // Extract MC Score if available
+    // Strategy 2: Extract sector/industry from multiple patterns
+    let sector = 'Unknown', industry = 'Unknown';
+    const bodyText = document.body.textContent;
+
+    // Pattern 1: "Sector : X | Industry : Y"
+    let sectorMatch = bodyText.match(/Sector\s*:\s*([^||]+?)\s*\|\s*Industry\s*:\s*([^\n]+)/);
+    if (sectorMatch) {
+      sector = sectorMatch[1].trim();
+      industry = sectorMatch[2].trim();
+    } else {
+      // Pattern 2: Look for sector in breadcrumb or links
+      const sectorLinks = document.querySelectorAll('a[href*="/stocks/sector/"], a[href*="/sector/"]');
+      if (sectorLinks.length > 0) {
+        sector = sectorLinks[0].textContent.trim();
+      }
+      // Pattern 3: Look for industry separately
+      const industryMatch = bodyText.match(/Industry\s*:\s*([^\n|]+)/);
+      if (industryMatch) {
+        industry = industryMatch[1].trim();
+      }
+    }
+
+    // Strategy 3: Extract MC Score with multiple approaches
     let stockScore = 0;
     let scoreDesc = '';
-    const scoreEl = document.querySelector('[class*="score"]');
-    if (scoreEl) {
-      const match = scoreEl.textContent.match(/(\d{1,3})\s*\/\s*100/);
-      if (match) stockScore = parseInt(match[1]);
+
+    // Approach 1: Look for score badge/element with specific class
+    const scoreBadges = document.querySelectorAll('[class*="score"], [class*="rating"], .mcpro-score');
+    for (const badge of scoreBadges) {
+      const text = badge.textContent;
+      const match = text.match(/(\d{1,3})\s*\/\s*100/);
+      if (match) {
+        stockScore = parseInt(match[1]);
+        break;
+      }
+    }
+
+    // Approach 2: Find score in specific sections
+    if (stockScore === 0) {
+      const scoreSection = document.querySelector('[class*="mc-score"], [class*="stock-score"]');
+      if (scoreSection) {
+        const match = scoreSection.textContent.match(/(\d{1,3})\s*\/\s*100/);
+        if (match) stockScore = parseInt(match[1]);
+      }
+    }
+
+    // Approach 3: Search all text for pattern (fallback)
+    if (stockScore === 0) {
+      const allElements = document.querySelectorAll('span, div, p');
+      for (let el of allElements) {
+        const text = el.textContent;
+        if (text.includes('/100') && text.length < 50) {
+          const match = text.match(/(\d{1,3})\s*\/\s*100/);
+          if (match && el.children.length < 3) {
+            stockScore = parseInt(match[1]);
+            break;
+          }
+        }
+      }
+    }
+
+    // Extract score description
+    const descPatterns = [
+      /(?:Stock Score|MC Score|Score)[^\d]*\d+\/100[^\n]*([A-Za-z].*?(?:Stock|Growth|Strength|Value|Quality)[^\n]{10,100})/i,
+      /(Average|Strong|Weak|High|Low).*(?:Financial Strength|Growth|Valuation)[^.]*\./i
+    ];
+    for (const pattern of descPatterns) {
+      const descMatch = bodyText.match(pattern);
+      if (descMatch) {
+        scoreDesc = descMatch[1] || descMatch[0];
+        scoreDesc = scoreDesc.trim().slice(0, 150);
+        break;
+      }
     }
 
     return {
@@ -89,74 +167,72 @@ window.HISTORICAL_EXTRACTOR = {
   },
 
   // ============================================
-  // CURRENT PRICE INFO
+  // CURRENT PRICE INFO - Table-based extraction
   // ============================================
   extractCurrentPriceInfo: function() {
-    const priceSelectors = [
-      '.price-value .inr1',
-      '.stock-price',
-      '[data-field="price"]',
-      '.current-price'
-    ];
+    // Helper function to extract value from tables by label
+    const getTableValue = (labelToFind) => {
+      const tables = document.querySelectorAll('table');
+      for (let t = 0; t < tables.length; t++) {
+        const rows = tables[t].querySelectorAll('tr');
+        for (let r = 0; r < rows.length; r++) {
+          const cells = rows[r].querySelectorAll('td, th');
+          if (cells.length >= 2) {
+            const label = cells[0].textContent.trim();
+            if (label === labelToFind || label.indexOf(labelToFind) === 0) {
+              const val = cells[1].textContent.trim().replace(/,/g, '');
+              const m = val.match(/([0-9.]+)/);
+              return m ? parseFloat(m[1]) : null;
+            }
+          }
+        }
+      }
+      return null;
+    };
 
+    // Try to find the price element - look for large price number
     let currentPrice = 0, change = 0, changePercent = 0;
-    for (let selector of priceSelectors) {
-      const el = document.querySelector(selector);
-      if (el) {
-        currentPrice = parseFloat(el.textContent.replace(/[₹,\s]/g, '')) || 0;
-        break;
+    const priceElements = document.querySelectorAll('*');
+    for (let el of priceElements) {
+      const text = el.textContent.trim();
+      // Price is typically a number like 817.65
+      if (text.match(/^\d{2,5}\.\d{2}$/) && el.children.length === 0) {
+        const parent = el.parentElement;
+        if (parent && parent.textContent.includes('(')) {
+          currentPrice = parseFloat(text);
+          // Extract change from parent text like "-2.25(-0.27%)"
+          const parentText = parent.textContent;
+          const changeMatch = parentText.match(/([-\d.]+)\s*\(([-\d.]+)%\)/);
+          if (changeMatch) {
+            change = parseFloat(changeMatch[1]);
+            changePercent = parseFloat(changeMatch[2]);
+          }
+          break;
+        }
       }
+      if (currentPrice > 0) break;
     }
 
-    // Look for change info
-    const changeEl = document.querySelector('.price-change, .change-value, [data-field="change"]');
-    if (changeEl) {
-      const match = changeEl.textContent.match(/([-\d.]+)/);
-      if (match) change = parseFloat(match[1]);
-    }
-
-    // Day range
-    const dayRangeEl = document.querySelector('[data-field="dayRange"], .day-range');
-    let dayRange = { low: 0, high: 0 };
-    if (dayRangeEl) {
-      const matches = dayRangeEl.textContent.match(/([\d.]+)\s*-\s*([\d.]+)/);
-      if (matches) {
-        dayRange.low = parseFloat(matches[1]);
-        dayRange.high = parseFloat(matches[2]);
-      }
-    }
-
-    // 52-week range
-    const week52El = document.querySelector('[data-field="week52Range"], .week52-range');
-    let week52Range = { low: 0, high: 0 };
-    if (week52El) {
-      const matches = week52El.textContent.match(/([\d.]+)\s*-\s*([\d.]+)/);
-      if (matches) {
-        week52Range.low = parseFloat(matches[1]);
-        week52Range.high = parseFloat(matches[2]);
-      }
-    }
-
-    // Volume
-    const volumeEl = document.querySelector('[data-field="volume"], .volume-value');
-    let volume = 0;
-    if (volumeEl) {
-      volume = parseInt(volumeEl.textContent.replace(/[,\s]/g, '')) || 0;
-    }
+    // Extract from tables
+    const high = getTableValue('High') || 0;
+    const low = getTableValue('Low') || 0;
+    const week52High = getTableValue('52 Week High') || 0;
+    const week52Low = getTableValue('52 Week Low') || 0;
+    const volume = getTableValue('Volume') || 0;
 
     return {
       current_price: currentPrice,
       change: change,
       change_percent: changePercent,
       as_of_date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-      day_range: dayRange,
-      week_52_range: week52Range,
+      day_range: { low: low, high: high },
+      week_52_range: { low: week52Low, high: week52High },
       volume: volume
     };
   },
 
   // ============================================
-  // KEY METRICS
+  // KEY METRICS - Table-based extraction
   // ============================================
   extractKeyMetrics: function() {
     const metrics = {
@@ -175,42 +251,46 @@ window.HISTORICAL_EXTRACTOR = {
       avg_delivery_20d_percent: 0
     };
 
-    // Extract from key metrics table
-    const tables = document.querySelectorAll('table');
-    for (let table of tables) {
-      const rows = table.querySelectorAll('tr');
-      for (let row of rows) {
-        const cells = row.querySelectorAll('td, th');
-        if (cells.length >= 2) {
-          const label = cells[0].textContent.trim().toLowerCase();
-          const value = this.extractNumericValue(cells[1].textContent);
-
-          if (label.includes('market cap') || label.includes('mcap')) {
-            metrics.market_cap_cr = value || 0;
-          } else if (label.includes('beta')) {
-            metrics.beta = value || 0;
-          } else if (label.includes('book value') || label.includes('bv')) {
-            metrics.book_value_per_share = value || 0;
-          } else if (label.includes('dividend yield')) {
-            metrics.dividend_yield = value;
-          } else if (label.includes('face value')) {
-            metrics.face_value = value || 0;
-          } else if (label.includes('vwap')) {
-            metrics.vwap = value || 0;
+    // Helper function to extract value from tables by label
+    const getTableValue = (labelToFind) => {
+      const tables = document.querySelectorAll('table');
+      for (let t = 0; t < tables.length; t++) {
+        const rows = tables[t].querySelectorAll('tr');
+        for (let r = 0; r < rows.length; r++) {
+          const cells = rows[r].querySelectorAll('td, th');
+          if (cells.length >= 2) {
+            const label = cells[0].textContent.trim();
+            // Match exact label or label that starts with the search term
+            if (label === labelToFind || label.indexOf(labelToFind) === 0) {
+              const val = cells[1].textContent.trim().replace(/,/g, '');
+              const m = val.match(/([0-9.]+)/);
+              return m ? parseFloat(m[1]) : null;
+            }
           }
         }
       }
-    }
+      return null;
+    };
 
-    // All time high/low from 52-week range
-    const week52El = document.querySelector('[data-field="week52Range"], .week52-range');
-    if (week52El) {
-      const matches = week52El.textContent.match(/([\d.]+)\s*-\s*([\d.]+)/);
-      if (matches) {
-        metrics.all_time_low = parseFloat(matches[1]);
-        metrics.all_time_high = parseFloat(matches[2]);
-      }
-    }
+    // Extract all key metrics from tables
+    metrics.market_cap_cr = getTableValue('Mkt Cap') || 0;
+    metrics.open = getTableValue('Open') || 0;
+    metrics.previous_close = getTableValue('Previous Close') || 0;
+    metrics.volume = getTableValue('Volume') || 0;
+    metrics.vwap = getTableValue('VWAP') || 0;
+    metrics.beta = getTableValue('Beta') || 0;
+    metrics.face_value = getTableValue('Face Value') || 0;
+    metrics.book_value_per_share = getTableValue('Book Value Per Share') || 0;
+    metrics.dividend_yield = getTableValue('Dividend Yield');
+    metrics.all_time_high = getTableValue('All Time High') || 0;
+    metrics.all_time_low = getTableValue('All Time Low') || 0;
+    metrics.avg_volume_20d = getTableValue('20D Avg Volume') || 0;
+    metrics.avg_delivery_20d_percent = getTableValue('20D Avg Delivery') || 0;
+    metrics.value_lacs = getTableValue('Value (Lacs)') || getTableValue('Value(lacs)') || 0;
+    metrics.high = getTableValue('High') || 0;
+    metrics.low = getTableValue('Low') || 0;
+    metrics.week_52_high = getTableValue('52 Week High') || 0;
+    metrics.week_52_low = getTableValue('52 Week Low') || 0;
 
     return metrics;
   },
@@ -237,63 +317,152 @@ window.HISTORICAL_EXTRACTOR = {
       annual_net_profit_crores: {},
       quarterly_revenue_crores: {},
       quarterly_net_profit_crores: {},
-      growth_metrics: {},
-      trend_analysis: '',
+      growth_metrics: {
+        revenue_growth_3y_cagr_percent: 0,
+        revenue_growth_5y_cagr_percent: 0,
+        net_profit_growth_yoy_fy2025_percent: 0
+      },
+      trend_analysis: 'Insufficient data',
       is_uptrend: false,
       latest_quarter_profit_positive: false
     };
 
-    // Look for financials table with historical data
-    const financialsTables = document.querySelectorAll('table');
-    for (let table of financialsTables) {
-      const headers = table.querySelectorAll('th');
-      let hasFinancialData = false;
+    // Try to parse embedded JSON data from Moneycontrol
+    // The JSON is embedded as: [{\"heading\":\"Revenue\",\"data\":[{\"year\":\"2021\",\"value\":\"1075.46\"},...]}]
+    try {
+      const bodyHtml = document.body.innerHTML;
 
-      // Check if this is a financials table
-      for (let th of headers) {
-        if (th.textContent.includes('Sales') || th.textContent.includes('Net Profit') ||
-            th.textContent.includes('Revenue') || th.textContent.includes('FY')) {
-          hasFinancialData = true;
-          break;
-        }
-      }
+      // Find all script tags that might contain financial data
+      const scripts = document.querySelectorAll('script');
+      for (let script of scripts) {
+        const scriptContent = script.textContent;
 
-      if (hasFinancialData) {
-        const rows = table.querySelectorAll('tr');
-        for (let row of rows) {
-          const cells = row.querySelectorAll('td, th');
-          if (cells.length < 2) continue;
+        // Look for the pattern of financial data arrays
+        // The data appears as arrays with heading and data properties
+        const revenueMatch = scriptContent.match(/"heading"\s*:\s*"Revenue[^[]]+\[{[^\]]+\{[^\]]+\}/g);
+        const profitMatch = scriptContent.match(/"heading"\s*:\s*"Net Profit[^[]]+\[{[^\]]+\{[^\]]+\}/g);
+        const roeMatch = scriptContent.match(/"heading"\s*:\s*"ROE[^[]+\[{[^\]]+\{[^\]]+\}/g);
+        const deMatch = scriptContent.match(/"heading"\s*:\s*"Debt to Equity[^[]+\[{[^\]]+\{[^\]]+\}/g);
 
-          const label = cells[0].textContent.trim().toLowerCase();
+        // Parse Revenue data
+        if (revenueMatch) {
+          for (let matchStr of revenueMatch) {
+            try {
+              // Extract the JSON portion
+              const jsonMatch = matchStr.match(/\[{[^\]]+\{[^\]]+\}/);
+              if (jsonMatch) {
+                const cleanJson = jsonMatch[0].replace(/\\}/g, '}').replace(/\\{/g, '{').replace(/\\"/g, '"');
+                const data = JSON.parse(cleanJson);
 
-          // Extract annual revenue (Sales/Turnover)
-          if (label.includes('sales') || label.includes('revenue') || label.includes('turnover') || label.includes('income')) {
-            for (let i = 1; i < cells.length; i++) {
-              const yearLabel = i < headers.length ? headers[i].textContent.trim() : 'fy' + (2020 + i);
-              const value = this.extractNumericValue(cells[i].textContent);
-              if (value > 0 && yearLabel.match(/fy\d{4}|20\d{2}/i)) {
-                const cleanYear = yearLabel.replace(/\s+/g, '').toLowerCase();
-                revenueEarnings.annual_revenue_crores[cleanYear] = value;
+                if (data.heading && data.data) {
+                  for (let item of data.data) {
+                    if (item.year && item.value !== undefined) {
+                      const year = 'fy' + item.year;
+                      revenueEarnings.annual_revenue_crores[year] = parseFloat(item.value) || 0;
+                    }
+                  }
+                }
               }
+            } catch (e) {
+              // Skip invalid JSON
             }
           }
+        }
 
-          // Extract annual net profit
-          if (label.includes('net profit') || label.includes('pat') || label.includes('profit for the year')) {
-            for (let i = 1; i < cells.length; i++) {
-              const yearLabel = i < headers.length ? headers[i].textContent.trim() : 'fy' + (2020 + i);
-              const value = this.extractNumericValue(cells[i].textContent);
-              const cleanYear = yearLabel.replace(/\s+/g, '').toLowerCase();
-              revenueEarnings.annual_net_profit_crores[cleanYear] = value;
+        // Parse Net Profit data
+        if (profitMatch) {
+          for (let matchStr of profitMatch) {
+            try {
+              const jsonMatch = matchStr.match(/\[{[^\]]+\{[^\]]+\}/);
+              if (jsonMatch) {
+                const cleanJson = jsonMatch[0].replace(/\\}/g, '}').replace(/\\{/g, '{').replace(/\\"/g, '"');
+                const data = JSON.parse(cleanJson);
+
+                if (data.heading && data.data) {
+                  for (let item of data.data) {
+                    if (item.year && item.value !== undefined) {
+                      const year = 'fy' + item.year;
+                      revenueEarnings.annual_net_profit_crores[year] = parseFloat(item.value) || 0;
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              // Skip invalid JSON
+            }
+          }
+        }
+
+        // Parse ROE data
+        if (roeMatch) {
+          for (let matchStr of roeMatch) {
+            try {
+              const jsonMatch = matchStr.match(/\[{[^\]]+\{[^\]]+\}/);
+              if (jsonMatch) {
+                const cleanJson = jsonMatch[0].replace(/\\}/g, '}').replace(/\\{/g, '{').replace(/\\"/g, '"');
+                const data = JSON.parse(cleanJson);
+
+                if (data.heading && data.data) {
+                  for (let item of data.data) {
+                    if (item.year && item.value !== undefined) {
+                      const year = 'fy' + item.year;
+                      if (!revenueEarnings.return_on_equity_roe) {
+                        revenueEarnings.return_on_equity_roe = {};
+                      }
+                      revenueEarnings.return_on_equity_roe[year] = {
+                        fy2025_percent: parseFloat(item.value) || 0
+                      };
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              // Skip invalid JSON
+            }
+          }
+        }
+
+        // Parse Debt to Equity data
+        if (deMatch) {
+          for (let matchStr of deMatch) {
+            try {
+              const jsonMatch = matchStr.match(/\[{[^\]]+\{[^\]]+\}/);
+              if (jsonMatch) {
+                const cleanJson = jsonMatch[0].replace(/\\}/g, '}').replace(/\\{/g, '{').replace(/\\"/g, '"');
+                const data = JSON.parse(cleanJson);
+
+                if (data.heading && data.data) {
+                  for (let item of data.data) {
+                    if (item.year && item.value !== undefined) {
+                      const year = 'fy' + item.year;
+                      if (!revenueEarnings.debt_to_equity_ratio) {
+                        revenueEarnings.debt_to_equity_ratio = {};
+                      }
+                      revenueEarnings.debt_to_equity_ratio[year] = parseFloat(item.value) || 0;
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              // Skip invalid JSON
             }
           }
         }
       }
+    } catch (e) {
+      console.log('[HISTORICAL_EXTRACTOR] Error finding financial data:', e.message);
     }
 
-    // Calculate growth metrics
-    revenueEarnings.growth_metrics = this.calculateGrowthMetrics(revenueEarnings);
-    revenueEarnings.trend_analysis = this.analyzeTrend(revenueEarnings);
+    // Calculate growth metrics if we have data
+    const revYears = Object.keys(revenueEarnings.annual_revenue_crores).sort();
+    if (revYears.length >= 2) {
+      const latestRev = revenueEarnings.annual_revenue_crores[revYears[revYears.length - 1]] || 0;
+      const prevRev = revenueEarnings.annual_revenue_crores[revYears[revYears.length - 2]] || 0;
+      if (prevRev > 0) {
+        revenueEarnings.growth_metrics.revenue_growth_yoy_fy2025_percent =
+          ((latestRev - prevRev) / prevRev * 100).toFixed(2);
+      }
+    }
 
     return revenueEarnings;
   },
@@ -452,25 +621,46 @@ window.HISTORICAL_EXTRACTOR = {
   },
 
   // ============================================
-  // VALUATION METRICS
+  // VALUATION METRICS - Table-based extraction
   // ============================================
   extractValuationMetrics: function() {
-    const pe = this.extractFromRatiosTable('TTM PE') || this.extractFromRatiosTable('P/E') || 0;
-    const sectorPE = this.extractFromRatiosTable('Sector PE') || 0;
-    const pb = this.extractFromRatiosTable('P/B') || 0;
-    const evEbitda = this.extractFromRatiosTable('EV/EBITDA') || this.extractFromRatiosTable('Enterprise Value') || 0;
+    // Helper function to extract value from tables by label
+    const getTableValue = (labelToFind) => {
+      const tables = document.querySelectorAll('table');
+      for (let t = 0; t < tables.length; t++) {
+        const rows = tables[t].querySelectorAll('tr');
+        for (let r = 0; r < rows.length; r++) {
+          const cells = rows[r].querySelectorAll('td, th');
+          if (cells.length >= 2) {
+            const label = cells[0].textContent.trim();
+            if (label === labelToFind || label.indexOf(labelToFind) === 0) {
+              const val = cells[1].textContent.trim().replace(/,/g, '');
+              const m = val.match(/([0-9.]+)/);
+              return m ? parseFloat(m[1]) : null;
+            }
+          }
+        }
+      }
+      return null;
+    };
+
+    const pe = getTableValue('TTM PE') || this.extractFromRatiosTable('P/E') || 0;
+    const sectorPE = getTableValue('Sector PE') || 0;
+    const pb = getTableValue('P/B') || 0;
+    const eps = getTableValue('TTM EPS') || 0;
+    const evEbitda = this.extractFromRatiosTable('EV/EBITDA') || 0;
 
     return {
       pe_ratio_price_to_earnings: {
         current_fy2025: pe,
-        ttm: pe * 1.1, // Estimate
+        ttm: pe,
         sector_average: sectorPE,
         assessment: pe > sectorPE * 1.5 ? 'Very High - Trading at premium' :
                    pe > sectorPE ? 'High - Above sector average' :
                    'Reasonable'
       },
       ps_ratio_price_to_sales: {
-        fy2025: 0, // Need market cap and revenue
+        fy2025: 0,
         assessment: 'Not available'
       },
       pb_ratio_price_to_book: {
@@ -487,6 +677,7 @@ window.HISTORICAL_EXTRACTOR = {
         fy2025: evEbitda,
         assessment: evEbitda > 20 ? 'Very High' : evEbitda > 15 ? 'High' : 'Reasonable'
       },
+      ttm_eps: eps,
       overall_valuation: pe > sectorPE * 1.5 ? 'EXPENSIVE' :
                         pe > sectorPE ? 'Above Fair Value' :
                         'Reasonably Valued'
@@ -539,9 +730,9 @@ window.HISTORICAL_EXTRACTOR = {
         assessment: 'Requires historical price data'
       },
       price_performance: {
-        1_week_percent: 0,
-        1_month_percent: 0,
-        ytd_percent: 0
+        '1_week_percent': 0,
+        '1_month_percent': 0,
+        'ytd_percent': 0
       },
       technical_indicators: {
         overall_rating: 'To be extracted'
@@ -570,20 +761,20 @@ window.HISTORICAL_EXTRACTOR = {
   // QUALITATIVE FACTORS
   // ============================================
   extractQualitativeFactors: function() {
+    const swot = this.extractSWOTAnalysis();
+
     return {
       management_quality: {
-        assessment: 'To be independently verified'
+        assessment: 'To be independently verified',
+        note: 'Check management track record, corporate governance ratings'
       },
       competitive_advantage: {
-        strengths: [],
-        moat_analysis: 'Requires detailed industry analysis'
+        strengths: swot.strengths.slice(0, 3),
+        moat_analysis: swot.strengths.length > 0 ?
+          'Some competitive advantages identified' :
+          'Requires detailed industry analysis'
       },
-      swot_analysis: {
-        strengths: [],
-        weaknesses: [],
-        opportunities: [],
-        threats: []
-      }
+      swot_analysis: swot
     };
   },
 
@@ -591,7 +782,7 @@ window.HISTORICAL_EXTRACTOR = {
   // ANALYST DATA
   // ============================================
   extractAnalystData: function() {
-    const forecastSections = document.querySelectorAll('[class*="forecast"], [class*="analyst"], [class*="recommendation"]');
+    const bodyText = document.body.textContent;
 
     let recommendations = {
       buy_percent: 0,
@@ -602,34 +793,101 @@ window.HISTORICAL_EXTRACTOR = {
       total_analysts: 0
     };
 
+    // Strategy 1: Look for specific analyst recommendation sections
+    const forecastSections = document.querySelectorAll('[class*="forecast"], [class*="analyst"], [class*="recommendation"], [class*="consensus"]');
+
     for (let section of forecastSections) {
       const text = section.textContent;
 
       const buyMatch = text.match(/Buy[:\s]*(\d+(?:\.\d+)?)\s*%/i);
+      const outperformMatch = text.match(/Outperform[:\s]*(\d+(?:\.\d+)?)\s*%/i);
       const holdMatch = text.match(/Hold[:\s]*(\d+(?:\.\d+)?)\s*%/i);
+      const underperformMatch = text.match(/Underperform[:\s]*(\d+(?:\.\d+)?)\s*%/i);
       const sellMatch = text.match(/Sell[:\s]*(\d+(?:\.\d+)?)\s*%/i);
+      const totalMatch = text.match(/(\d+)\s*(?:Analysts?|Recommendations?)/i);
 
       if (buyMatch) recommendations.buy_percent = parseFloat(buyMatch[1]);
+      if (outperformMatch) recommendations.outperform_percent = parseFloat(outperformMatch[1]);
       if (holdMatch) recommendations.hold_percent = parseFloat(holdMatch[1]);
+      if (underperformMatch) recommendations.underperform_percent = parseFloat(underperformMatch[1]);
       if (sellMatch) recommendations.sell_percent = parseFloat(sellMatch[1]);
+      if (totalMatch) recommendations.total_analysts = parseInt(totalMatch[1]);
     }
 
-    const totalRecs = recommendations.buy_percent + recommendations.hold_percent + recommendations.sell_percent;
-    if (totalRecs > 0) {
-      recommendations.total_analysts = Math.round(totalRecs / 100);
+    // Strategy 2: Parse from full page text if section not found
+    if (recommendations.buy_percent === 0) {
+      const patterns = [
+        /Buy\s*[:\|]?\s*(\d+)%/gi,
+        /(\d+)%\s*Buy/gi
+      ];
+      for (const pattern of patterns) {
+        const match = bodyText.match(pattern);
+        if (match) {
+          const numMatch = match[0].match(/(\d+)/);
+          if (numMatch) {
+            recommendations.buy_percent = parseInt(numMatch[1]);
+            break;
+          }
+        }
+      }
     }
+
+    // Extract price targets
+    let priceTargets = {
+      mean_target: 0,
+      high_target: 0,
+      low_target: 0,
+      upside_from_current_percent: '0'
+    };
+
+    // Look for target price patterns
+    const targetPatterns = [
+      /Target\s*(?:Price|High)\s*[:\s]*(?:Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/gi,
+      /High\s*Target\s*[:\s]*(?:Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/gi,
+      /Mean\s*Target\s*[:\s]*(?:Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/gi,
+      /Low\s*Target\s*[:\s]*(?:Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/gi
+    ];
+
+    const highMatch = bodyText.match(/High\s*(?:Target|Price)\s*[:\s]*(?:Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/i);
+    const meanMatch = bodyText.match(/(?:Mean|Average|Median)\s*(?:Target|Price)\s*[:\s]*(?:Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/i);
+    const lowMatch = bodyText.match(/Low\s*(?:Target|Price)\s*[:\s]*(?:Rs\.?|INR)?\s*([\d,]+(?:\.\d+)?)/i);
+
+    if (highMatch) priceTargets.high_target = parseFloat(highMatch[1].replace(/,/g, ''));
+    if (meanMatch) priceTargets.mean_target = parseFloat(meanMatch[1].replace(/,/g, ''));
+    if (lowMatch) priceTargets.low_target = parseFloat(lowMatch[1].replace(/,/g, ''));
+
+    // Calculate upside if we have mean target and current price
+    const currentPrice = this.extractCurrentPrice();
+    if (priceTargets.mean_target > 0 && currentPrice > 0) {
+      const upside = ((priceTargets.mean_target - currentPrice) / currentPrice * 100).toFixed(2);
+      priceTargets.upside_from_current_percent = upside;
+    }
+
+    // Determine consensus
+    const totalPositive = recommendations.buy_percent + recommendations.outperform_percent;
+    let consensus = 'Mixed';
+    if (totalPositive >= 80) consensus = 'Strong Buy - ' + totalPositive + '% positive ratings';
+    else if (totalPositive >= 60) consensus = 'Buy - Majority positive';
+    else if (recommendations.hold_percent >= 50) consensus = 'Hold - Neutral outlook';
+    else if (recommendations.sell_percent >= 30) consensus = 'Caution - Significant sell ratings';
 
     return {
       recommendations: recommendations,
-      price_targets: {
-        mean_target: 0,
-        high_target: 0,
-        low_target: 0
-      },
-      consensus: recommendations.buy_percent >= 70 ? 'Strong Buy' :
-                 recommendations.buy_percent >= 50 ? 'Buy' :
-                 recommendations.hold_percent >= 50 ? 'Hold' : 'Mixed'
+      price_targets: priceTargets,
+      consensus: consensus
     };
+  },
+
+  // Helper to extract just current price
+  extractCurrentPrice: function() {
+    const priceElements = document.querySelectorAll('[class*="price"], [class*="bseprice"], [class*="nseprice"]');
+    for (const el of priceElements) {
+      const text = el.textContent.trim();
+      if (text.match(/^\d{2,5}\.\d{2}$/)) {
+        return parseFloat(text);
+      }
+    }
+    return 0;
   },
 
   // ============================================
@@ -716,7 +974,142 @@ window.HISTORICAL_EXTRACTOR = {
     const match = cleaned.match(/(-?\d+(?:\.\d+)?)/);
     if (match) return parseFloat(match[1]);
     return null;
+  },
+
+  // ============================================
+  // GENERATE ANALYSIS SUMMARY
+  // ============================================
+  generateAnalysisSummary: function(companyInfo) {
+    // This creates a high-level assessment based on extracted data
+    const score = companyInfo.stock_score || 0;
+
+    // Determine scores based on MC Score ranges
+    let fundamentalScore = '5/10';
+    let valuationScore = '5/10';
+    let growthScore = '5/10';
+
+    if (score >= 70) {
+      fundamentalScore = '8/10 - Strong fundamentals';
+      growthScore = '8/10 - Good growth trajectory';
+    } else if (score >= 50) {
+      fundamentalScore = '6/10 - Moderate fundamentals';
+      growthScore = '6/10 - Average growth';
+    } else {
+      fundamentalScore = '4/10 - Weak fundamentals';
+      growthScore = '4/10 - Limited growth';
+    }
+
+    return {
+      fundamental_score: fundamentalScore,
+      valuation_score: valuationScore,
+      growth_score: growthScore,
+      overall_assessment: {
+        rating: score >= 70 ? 'Positive outlook' :
+                score >= 50 ? 'Neutral - Mixed signals' :
+                'Caution advised',
+        reasoning: [
+          'Analysis based on MC Score of ' + score + '/100',
+          'Detailed metrics extracted from Moneycontrol'
+        ],
+        suitable_for: score >= 60 ?
+          ['Growth investors', 'Long-term investors'] :
+          ['Conservative investors should exercise caution'],
+        not_suitable_for: score < 50 ?
+          ['Risk-averse investors', 'Short-term traders'] :
+          []
+      },
+      action_plan: {
+        immediate: score >= 60 ? 'Monitor for entry opportunities' : 'Research further before investing',
+        short_term: 'Watch technical indicators for trend confirmation',
+        long_term: 'Review quarterly results and management commentary'
+      }
+    };
+  },
+
+  // ============================================
+  // EXTRACT SWOT ANALYSIS
+  // ============================================
+  extractSWOTAnalysis: function() {
+    const swot = {
+      strengths: [],
+      weaknesses: [],
+      opportunities: [],
+      threats: []
+    };
+
+    // Look for "Know Before You Invest" or SWOT sections
+    const swotSections = document.querySelectorAll('[class*="swot"], [class*="know-before"], [class*="key-points"], [class*="brd_points"]');
+
+    for (const section of swotSections) {
+      const text = section.textContent;
+
+      // Look for strength indicators
+      if (text.match(/Strength|Positive|Pro|Growth|Zero Debt|Debt Free|Improving|Rising/i)) {
+        const items = this.extractBulletPoints(section, 'strength');
+        swot.strengths = swot.strengths.concat(items);
+      }
+
+      // Look for weakness indicators
+      if (text.match(/Weakness|Negative|Con|Concern|Risk|High PE|Declining|Falling/i)) {
+        const items = this.extractBulletPoints(section, 'weakness');
+        swot.weaknesses = swot.weaknesses.concat(items);
+      }
+    }
+
+    // Also try to extract from full page text
+    const bodyText = document.body.textContent;
+
+    // Common strength patterns
+    const strengthPatterns = [
+      /Zero Debt[^.]*\./gi,
+      /Debt Free[^.]*\./gi,
+      /Growth Goose[^.]*\./gi,
+      /Improving ROE[^.]*\./gi,
+      /Rising Profits[^.]*\./gi
+    ];
+
+    for (const pattern of strengthPatterns) {
+      const matches = bodyText.match(pattern);
+      if (matches) {
+        swot.strengths = swot.strengths.concat(matches.map(m => m.trim().slice(0, 100)));
+      }
+    }
+
+    // Common weakness patterns
+    const weaknessPatterns = [
+      /High PE[^.]*\./gi,
+      /Declining Sales[^.]*\./gi,
+      /Promoter Pledge[^.]*\./gi,
+      /High Volatility[^.]*\./gi
+    ];
+
+    for (const pattern of weaknessPatterns) {
+      const matches = bodyText.match(pattern);
+      if (matches) {
+        swot.weaknesses = swot.weaknesses.concat(matches.map(m => m.trim().slice(0, 100)));
+      }
+    }
+
+    // Deduplicate
+    swot.strengths = [...new Set(swot.strengths)].slice(0, 6);
+    swot.weaknesses = [...new Set(swot.weaknesses)].slice(0, 6);
+
+    return swot;
+  },
+
+  extractBulletPoints: function(section, type) {
+    const items = [];
+    const listItems = section.querySelectorAll('li, .point, .item');
+
+    for (const li of listItems) {
+      const text = li.textContent.trim();
+      if (text.length > 10 && text.length < 200) {
+        items.push(text);
+      }
+    }
+
+    return items.slice(0, 5);
   }
 };
 
-console.log('[HISTORICAL_EXTRACTOR v1.0] Loaded');
+console.log('[HISTORICAL_EXTRACTOR v2.0] Loaded');

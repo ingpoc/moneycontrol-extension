@@ -386,6 +386,221 @@ window.ELITE_ENGINE = {
       var scoreB = (b.eliteResult && b.eliteResult.confidenceScore) || 0;
       return descending ? scoreB - scoreA : scoreA - scoreB;
     });
+  },
+
+  // ============================================
+  // EVALUATE FROM JSON (eternal.json format)
+  // ============================================
+
+  evaluateFromJSON: function(stockJSON, criteriaSetName) {
+    criteriaSetName = criteriaSetName || this.activeCriteriaSet;
+
+    // Map JSON structure to expected stock object format
+    var stock = this.mapJSONToStock(stockJSON);
+
+    // Use the standard isElite function
+    var result = this.isElite(stock, criteriaSetName);
+
+    // Add JSON-specific metadata
+    result.fromJSON = true;
+    result.jsonSymbol = stockJSON.stock_symbol;
+    result.jsonDate = stockJSON.metadata ? stockJSON.metadata.scraped_date : stockJSON.analysis_date;
+
+    return result;
+  },
+
+  // ============================================
+  // MAP JSON TO STOCK OBJECT
+  // ============================================
+
+  mapJSONToStock: function(json) {
+    var companyInfo = json.company_info || {};
+    var fundamental = json.fundamental_analysis || {};
+    var valuation = json.valuation_metrics || {};
+    var growth = json.growth_potential || {};
+    var risk = json.risk_metrics || {};
+    var market = json.market_conditions || {};
+    var qualitative = json.qualitative_factors || {};
+
+    // Extract ROE from various possible locations
+    var roe = 0;
+    if (fundamental.return_on_equity_roe) {
+      roe = fundamental.return_on_equity_roe.fy2025_percent ||
+            fundamental.return_on_equity_roe.fy2024_percent || 0;
+    }
+
+    // Extract D/E ratio
+    var deRatio = 0;
+    if (fundamental.debt_to_equity_ratio) {
+      deRatio = fundamental.debt_to_equity_ratio.fy2025 ||
+                fundamental.debt_to_equity_ratio.fy2024 || 0;
+    }
+
+    // Extract PEG
+    var peg = 999;
+    if (valuation.peg_ratio) {
+      var pegVal = valuation.peg_ratio.calculated_estimate ||
+                   valuation.peg_ratio.calculated || 0;
+      peg = parseFloat(pegVal) || 999;
+    }
+
+    // Extract profit growth
+    var profitGrowth = 0;
+    if (fundamental.revenue_and_earnings && fundamental.revenue_and_earnings.growth_metrics) {
+      profitGrowth = fundamental.revenue_and_earnings.growth_metrics.net_profit_growth_yoy_fy2025_percent || 0;
+    }
+
+    // Extract analyst data
+    var buyPct = 0;
+    var targetMean = 0;
+    if (growth.analyst_forecasts) {
+      if (growth.analyst_forecasts.recommendations) {
+        buyPct = growth.analyst_forecasts.recommendations.buy_percent || 0;
+      }
+      if (growth.analyst_forecasts.price_targets) {
+        targetMean = growth.analyst_forecasts.price_targets.mean_target || 0;
+      }
+    }
+
+    // Extract FII/DII trends
+    var fiiTrend = 'flat';
+    var diiTrend = 'flat';
+    if (market.institutional_activity && market.institutional_activity.recent_changes) {
+      var changes = market.institutional_activity.recent_changes;
+      if (changes.fii_trend) {
+        fiiTrend = changes.fii_trend.toLowerCase().includes('increas') ? 'up' :
+                   changes.fii_trend.toLowerCase().includes('decreas') ? 'down' : 'flat';
+      }
+      if (changes.dii_trend) {
+        diiTrend = changes.dii_trend.toLowerCase().includes('increas') ? 'up' :
+                   changes.dii_trend.toLowerCase().includes('decreas') ? 'down' : 'flat';
+      }
+    }
+
+    // Extract technical rating
+    var techRating = '';
+    if (risk.technical_indicators) {
+      techRating = (risk.technical_indicators.overall_rating || '').toUpperCase().replace(/\s+/g, '_');
+    }
+
+    // Extract Piotroski score (may not be in all JSONs)
+    var piotroskiScore = 0;
+    if (json.piotroski_score) {
+      piotroskiScore = json.piotroski_score;
+    }
+
+    // Build stock object in format expected by isElite()
+    return {
+      name: companyInfo.name || json.stock_symbol || 'Unknown',
+      mcPro: {
+        mcScore: companyInfo.stock_score || 0,
+        piotroskiScore: piotroskiScore,
+        swot: qualitative.swot_analysis || {},
+        technicalRating: techRating,
+        analyst: {
+          buyPct: buyPct,
+          targetMean: targetMean
+        },
+        shareholding: {
+          fiiTrend: fiiTrend,
+          diiTrend: diiTrend
+        }
+      },
+      roe: roe,
+      deRatio: deRatio,
+      peg: peg,
+      profitGrowth: profitGrowth,
+      valuation: valuation,
+      ratios: {
+        deRatio: deRatio
+      },
+      profitability: {
+        roe: roe
+      },
+      growth: {
+        netProfitGrowth: profitGrowth
+      },
+      // Additional fields for display
+      currentPrice: json.current_price_info ? json.current_price_info.current_price : 0,
+      marketCap: json.key_metrics ? json.key_metrics.market_cap_cr : 0,
+      sector: companyInfo.sector,
+      industry: companyInfo.industry,
+      // Risk flags based on JSON data
+      riskFlags: this.extractRiskFlags(json)
+    };
+  },
+
+  // ============================================
+  // EXTRACT RISK FLAGS FROM JSON
+  // ============================================
+
+  extractRiskFlags: function(json) {
+    var flags = [];
+    var risk = json.risk_metrics || {};
+    var companyInfo = json.company_info || {};
+
+    // High PE warning
+    if (json.valuation_metrics && json.valuation_metrics.pe_ratio_price_to_earnings) {
+      var pe = json.valuation_metrics.pe_ratio_price_to_earnings.current_fy2025 || 0;
+      var sectorPE = json.valuation_metrics.pe_ratio_price_to_earnings.sector_average || 0;
+      if (pe > 0 && sectorPE > 0 && pe > sectorPE * 2) {
+        flags.push({ type: 'HIGH_PE', severity: 'MEDIUM', message: 'PE ratio 2x sector average' });
+      }
+    }
+
+    // High Beta warning
+    if (risk.beta && risk.beta.value > 1.5) {
+      flags.push({ type: 'HIGH_BETA', severity: 'MEDIUM', message: 'High volatility (Beta: ' + risk.beta.value + ')' });
+    }
+
+    // FII selling pressure
+    var market = json.market_conditions || {};
+    if (market.institutional_activity && market.institutional_activity.recent_changes) {
+      var fiiTrend = market.institutional_activity.recent_changes.fii_trend || '';
+      if (fiiTrend.toLowerCase().includes('decreas')) {
+        flags.push({ type: 'FII_SELLING', severity: 'MEDIUM', message: 'FII decreasing shareholding' });
+      }
+    }
+
+    // Zero promoter holding
+    if (market.institutional_activity && market.institutional_activity.shareholding_pattern_latest) {
+      var promoter = market.institutional_activity.shareholding_pattern_latest.promoter_percent || 0;
+      if (promoter === 0) {
+        flags.push({ type: 'ZERO_PROMOTER', severity: 'MEDIUM', message: 'Zero promoter holding' });
+      }
+    }
+
+    // Low margins
+    if (json.fundamental_analysis && json.fundamental_analysis.profit_margins) {
+      var npm = json.fundamental_analysis.profit_margins.fy2025 ?
+                json.fundamental_analysis.profit_margins.fy2025.net_profit_margin_percent : 0;
+      if (npm > 0 && npm < 5) {
+        flags.push({ type: 'LOW_MARGIN', severity: 'LOW', message: 'Low profit margins (' + npm + '%)' });
+      }
+    }
+
+    return flags;
+  },
+
+  // ============================================
+  // BATCH EVALUATE JSON FILES
+  // ============================================
+
+  evaluateAllJSONs: function(jsonArray, criteriaSetName) {
+    var self = this;
+    criteriaSetName = criteriaSetName || this.activeCriteriaSet;
+
+    return jsonArray.map(function(json) {
+      var result = self.evaluateFromJSON(json, criteriaSetName);
+      return {
+        stock: json,
+        eliteResult: result
+      };
+    }).filter(function(item) {
+      return item.eliteResult.isElite;
+    }).sort(function(a, b) {
+      return b.eliteResult.confidenceScore - a.eliteResult.confidenceScore;
+    });
   }
 };
 

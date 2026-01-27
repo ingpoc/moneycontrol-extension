@@ -54,6 +54,11 @@ var SCANNER_UI = (function() {
     // Enable/disable action buttons
     document.getElementById('exportBtn').disabled = totalStocks === 0;
     document.getElementById('clearBtn').disabled = totalStocks === 0;
+
+    // Update JSON scrape button state
+    if (typeof updateScrapeButtonState === 'function') {
+      updateScrapeButtonState();
+    }
   }
 
   function updateEliteList(eliteStocks) {

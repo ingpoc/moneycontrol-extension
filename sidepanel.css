@@ -719,6 +719,152 @@ body {
 }
 
 /* ============================================
+   Buy Opportunities Styles (Advisor Tab)
+   ============================================ */
+
+.opportunities-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.opportunity-item {
+  padding: var(--spacing-md);
+  border-left: 3px solid;
+  border-radius: 4px;
+  margin-bottom: var(--spacing-sm);
+  background: var(--bg-secondary);
+}
+
+.opportunity-item.action-STRONG-BUY {
+  border-left-color: #059669;
+  background: #ecfdf5;
+}
+
+.opportunity-item.action-BUY {
+  border-left-color: var(--success);
+  background: #f0fdf4;
+}
+
+.opportunity-item.action-CONSIDER {
+  border-left-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.opportunity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--spacing-sm);
+}
+
+.opportunity-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opportunity-name .stock-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.opportunity-name .stock-sector {
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
+
+.action-badge.STRONG-BUY {
+  background: #059669;
+  color: white;
+}
+
+.action-badge.BUY {
+  background: var(--success);
+  color: white;
+}
+
+.action-badge.CONSIDER {
+  background: #3b82f6;
+  color: white;
+}
+
+.opportunity-metrics {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.opportunity-metrics .metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opportunity-metrics .metric-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+
+.opportunity-metrics .metric-value {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.opportunity-metrics .upside-high .metric-value {
+  color: #059669;
+}
+
+.opportunity-metrics .upside-medium .metric-value {
+  color: var(--success);
+}
+
+.opportunity-metrics .upside-low .metric-value {
+  color: var(--text-secondary);
+}
+
+.opportunity-reason {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.bonus-signals {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-sm);
+}
+
+.bonus-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.opportunity-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.allocation {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* ============================================
    Stock Details Tab Styles
    ============================================ */
 

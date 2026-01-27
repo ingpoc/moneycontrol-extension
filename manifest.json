@@ -1,15 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Moneycontrol Stock Scanner",
-  "version": "3.0.0",
-  "description": "Industrial-grade scanner with MC Pro integration - extracts ROE/ROCE via DOM selectors, MC Score, SWOT, Technical Ratings, Analyst Consensus",
+  "version": "3.1.0",
+  "description": "Industrial-grade scanner with MC Pro integration and JSON scraping - extracts ROE/ROCE, MC Score, SWOT, Technical Ratings, saves to JSON for Elite analysis",
   "permissions": [
     "storage",
     "tabs",
     "notifications",
     "activeTab",
     "sidePanel",
-    "downloads"
+    "downloads",
+    "scripting"
   ],
   "host_permissions": [
     "https://www.moneycontrol.com/*"

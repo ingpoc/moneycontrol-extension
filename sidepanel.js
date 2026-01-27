@@ -8,7 +8,7 @@
 // ============================================
 
 // Global window.scanData - accessed by all modules
-window.window.scanData = {
+window.scanData = {
   profitGrowth: null,
   salesGrowth: null,
   tripleDhamaka: null,
@@ -26,6 +26,15 @@ document.addEventListener('DOMContentLoaded', function() {
   setupTabNavigation();
   PORTFOLIO_UI.loadPortfolio();
   checkStorageFolderStatus();
+
+  // Auto-restore folder permission if previously set (no user action needed)
+  STOCK_STORAGE.autoRestorePermission().then(function(handle) {
+    if (handle) {
+      console.log('[INIT] ✅ Folder access auto-restored');
+      document.getElementById('storageFolderStatus').textContent = 'Connected';
+      document.getElementById('storageFolderStatus').style.color = 'var(--success)';
+    }
+  });
 });
 
 // Load data from storage
@@ -55,6 +64,7 @@ function setupEventListeners() {
 
   // Portfolio tab listeners
   PORTFOLIO_UI.setupEventHandlers();
+
 }
 
 // ============================================
@@ -140,12 +150,18 @@ function scanCurrentPage() {
 
 // Scan all pages
 function scanAllPages() {
+  console.log('═══════════════════════════════════════════════════════════');
+  console.log('[SCAN_ALL] 🚀 scanAllPages() CALLED');
+  console.log('═══════════════════════════════════════════════════════════');
+
   const scanAllBtn = document.getElementById('scanAll');
   scanAllBtn.disabled = true;
   scanAllBtn.innerHTML = '<span class="btn-icon">⋯</span><span class="btn-label">Scanning...</span>';
 
+  console.log('[SCAN_ALL] 🔐 Requesting storage permission...');
   // Request permission for storage before scan (user gesture)
   STOCK_STORAGE.requestPermission().then(function() {
+    console.log('[SCAN_ALL] ✅ Permission request completed, starting scan...');
     const scannerURLs = [
       'https://www.moneycontrol.com/stock-scanner/fundamental/results-scanners/quarterly-profit-growth-higher-than-/CID9-SID519/',
       'https://www.moneycontrol.com/stock-scanner/fundamental/results-scanners/quarterly-sales-growth-higher-than-/CID9-SID520/',
@@ -194,7 +210,7 @@ function scanAllPages() {
       }, index * 500);
     });
   }).catch(function(err) {
-    console.log('[SCAN_ALL] Permission request failed or no folder set:', err.message);
+    console.log('[SCAN_ALL] ❌ Permission request failed or no folder set:', err ? err.message : 'unknown error');
     scanAllBtn.disabled = false;
     scanAllBtn.innerHTML = '<span class="btn-icon">≡</span><span class="btn-label">Scan All</span>';
   });

@@ -18,8 +18,11 @@ var STOCK_FETCHER = (function() {
     var dirHandle = STOCK_STORAGE.getSessionHandle();
     var useFileCache = !!dirHandle;
 
-    console.log('[FETCHER] Starting fetch for batch of ' + batch.length + ' stocks');
-    console.log('[FETCHER] File-based cache:', useFileCache ? 'enabled' : 'disabled (using chrome.storage)');
+    console.log('═══════════════════════════════════════════════════════════');
+    console.log('[FETCHER] 🚀 Starting fetch for batch of ' + batch.length + ' stocks');
+    console.log('[FETCHER] 📁 Directory handle:', dirHandle ? 'AVAILABLE' : 'NULL');
+    console.log('[FETCHER] 💾 File-based cache:', useFileCache ? '✓ ENABLED' : '✗ DISABLED (using chrome.storage)');
+    console.log('═══════════════════════════════════════════════════════════');
 
     function processNext() {
       if (index >= batch.length) {
@@ -118,17 +121,28 @@ var STOCK_FETCHER = (function() {
       }
 
       function fetchFromWeb() {
-        console.log('[FETCHER] Fetching from web:', stock.name);
+        console.log('[FETCHER] 🌐 Fetching from web:', stock.name);
+        console.log('[FETCHER] 🌐 URL:', stock.url);
 
         // Open stock page in background tab
         chrome.tabs.create({ url: stock.url, active: false }, function(tab) {
+          if (chrome.runtime.lastError) {
+            console.error('[FETCHER] ❌ Failed to create tab:', chrome.runtime.lastError.message);
+            failedStocks.push(stock);
+            processed++;
+            processNext();
+            return;
+          }
+
           var tabId = tab.id;
           var tabClosed = false;
+          console.log('[FETCHER] 📑 Tab created:', tabId, 'for', stock.name);
 
           // Function to close tab and continue
           function closeAndContinue() {
             if (!tabClosed) {
               tabClosed = true;
+              console.log('[FETCHER] 🔒 Closing tab:', tabId);
               chrome.tabs.remove(tabId);
               processed++;
               processNext();
@@ -136,62 +150,121 @@ var STOCK_FETCHER = (function() {
           }
 
           // Wait for page load and extract details
+          var checkCount = 0;
           var checkInterval = setInterval(function() {
+            checkCount++;
             chrome.tabs.get(tabId, function(tabInfo) {
-              if (!tabInfo) {
+              if (chrome.runtime.lastError) {
                 clearInterval(checkInterval);
+                console.log('[FETCHER] ⚠️ Tab check error:', chrome.runtime.lastError.message);
                 failedStocks.push(stock);
-                console.log('[FETCHER] Tab closed for:', stock.name);
                 closeAndContinue();
                 return;
               }
 
+              if (!tabInfo) {
+                clearInterval(checkInterval);
+                failedStocks.push(stock);
+                console.log('[FETCHER] ⚠️ Tab closed unexpectedly for:', stock.name);
+                closeAndContinue();
+                return;
+              }
+
+              console.log('[FETCHER] 🔄 Tab status check #' + checkCount + ':', tabInfo.status, 'URL:', tabInfo.url);
+
               if (tabInfo.status === 'complete') {
                 clearInterval(checkInterval);
+                console.log('[FETCHER] ✅ Page loaded for:', stock.name);
 
-                // Try to extract details using ENHANCED_EXTRACTOR (uses PRO_EXTRACTOR internally)
-                chrome.tabs.sendMessage(tabId, {action: 'extractStockDetails'}, function(detailResponse) {
-                  if (detailResponse && detailResponse.success) {
-                    console.log('[FETCHER] ✓ Extracted details for:', stock.name);
-                    // Merge details into stock object
-                    Object.assign(stock, detailResponse.details);
-                    // Cache to chrome.storage
-                    window.STOCK_CACHE.set(stock.name, detailResponse.details, null, function() {
-                      console.log('[FETCHER] ✓ Cached to chrome.storage:', stock.name);
-                      fetchedStocks.push(stock);
+                // Wait a bit for content script to initialize, then try to extract
+                // Add retry mechanism for "Receiving end does not exist" error
+                var retryCount = 0;
+                var maxRetries = 8;  // Increased from 5
+                var retryDelay = 1500; // Increased from 1000ms
 
-                      // Save to individual file if directory handle available
-                      if (useFileCache) {
-                        STOCK_STORAGE.saveStockToFile(stock.name, detailResponse.details).then(function() {
-                          console.log('[FETCHER] ✓ Saved to file:', stock.name);
-                        }).catch(function(err) {
-                          console.error('[FETCHER] ✗ Failed to save file:', err.name);
-                        }).finally(function() {
-                          closeAndContinue();
-                        });
-                      } else {
-                        closeAndContinue();
+                function tryExtract() {
+                  console.log('[FETCHER] 📤 Sending extractStockDetails message, attempt:', retryCount + 1);
+                  chrome.tabs.sendMessage(tabId, {action: 'extractStockDetails'}, function(detailResponse) {
+                    // Check for runtime.lastError
+                    if (chrome.runtime.lastError) {
+                      console.log('[FETCHER] ⚠️ Message failed:', chrome.runtime.lastError.message, '| Retry:', retryCount + 1, '/', maxRetries);
+
+                      if (retryCount < maxRetries) {
+                        retryCount++;
+                        setTimeout(tryExtract, retryDelay);
+                        return;
                       }
-                    });
-                  } else {
-                    console.log('[FETCHER] ✗ Failed to extract:', stock.name);
-                    failedStocks.push(stock);
-                    closeAndContinue();
-                  }
-                });
+
+                      // Max retries reached, give up
+                      console.log('[FETCHER] ❌ Max retries reached for:', stock.name);
+                      failedStocks.push(stock);
+                      closeAndContinue();
+                      return;
+                    }
+
+                    // Success - no error and we got a response
+                    if (detailResponse && detailResponse.success) {
+                      console.log('[FETCHER] ✓ Extracted details for:', stock.name);
+                      console.log('[FETCHER] Source:', detailResponse.details.source, 'Eternal format:', detailResponse.details.eternal_format);
+
+                      // Preserve original stock name to prevent overwriting with empty value
+                      var originalStockName = stock.name;
+
+                      // Merge details into stock object, but preserve original name
+                      Object.assign(stock, detailResponse.details);
+                      if (!stock.name || stock.name === '') {
+                        stock.name = originalStockName;
+                      }
+
+                      // Cache to chrome.storage
+                      window.STOCK_CACHE.set(stock.name, detailResponse.details, null, function() {
+                        console.log('[FETCHER] ✓ Cached to chrome.storage:', stock.name);
+                        fetchedStocks.push(stock);
+
+                        // Save to individual file if directory handle available
+                        console.log('[FETCHER] 📁 useFileCache=' + useFileCache + ', dirHandle=' + (dirHandle ? 'EXISTS' : 'NULL'));
+                        if (useFileCache) {
+                          console.log('[FETCHER] 💾 ATTEMPTING FILE SAVE for:', stock.name);
+                          console.log('[FETCHER] 💾 Stock data keys:', Object.keys(detailResponse.details).join(', '));
+                          console.log('[FETCHER] 💾 eternal_format:', detailResponse.details.eternal_format);
+                          STOCK_STORAGE.saveStockToFile(stock.name, detailResponse.details).then(function() {
+                            console.log('[FETCHER] ✅ FILE SAVED SUCCESSFULLY:', stock.name);
+                          }).catch(function(err) {
+                            console.error('[FETCHER] ❌ FILE SAVE FAILED:', stock.name);
+                            console.error('[FETCHER] ❌ Error:', err.name, '-', err.message);
+                          }).finally(function() {
+                            closeAndContinue();
+                          });
+                        } else {
+                          console.log('[FETCHER] ⚠️ SKIPPING FILE SAVE - no directory handle');
+                          closeAndContinue();
+                        }
+                      });
+                    } else {
+                      console.log('[FETCHER] ✗ Failed to extract:', stock.name);
+                      failedStocks.push(stock);
+                      closeAndContinue();
+                    }
+                  });
+                }
+
+                // Start extraction with initial delay (give content script time to load)
+                console.log('[FETCHER] ⏳ Waiting 3s for content script to initialize...');
+                setTimeout(tryExtract, 3000);
               }
             });
           }, 500);
 
-          // Timeout after 15 seconds
+          // Timeout after 25 seconds (increased from 15)
           setTimeout(function() {
+            console.log('[FETCHER] ⏱️ TIMEOUT reached for:', stock.name);
             clearInterval(checkInterval);
             if (!tabClosed) {
-              console.log('[FETCHER] ⏱ Timeout for:', stock.name);
+              console.log('[FETCHER] ⏱️ Timeout for:', stock.name, '- closing tab and continuing');
               failedStocks.push(stock);
               closeAndContinue();
             }
-          }, 15000);
+          }, 25000);  // Increased from 15000
         });
       }
     }
@@ -319,33 +392,68 @@ var STOCK_FETCHER = (function() {
               if (tabInfo.status === 'complete') {
                 clearInterval(checkInterval);
 
-                // Try to extract details
-                chrome.tabs.sendMessage(tabId, {action: 'extractStockDetails'}, function(detailResponse) {
-                  if (detailResponse && detailResponse.success) {
-                    console.log('[FETCHER] ✓ Extracted:', stock.name);
-                    Object.assign(stock, detailResponse.details);
-                    fetched++;
+                // Wait for content script to initialize, then try to extract
+                var retryCount = 0;
+                var maxRetries = 5;
+                var retryDelay = 1000;
 
-                    // Cache to chrome.storage
-                    window.STOCK_CACHE.set(stock.name, detailResponse.details, null, function() {
-                      console.log('[FETCHER] Cached:', stock.name);
-                    });
+                function tryExtract() {
+                  chrome.tabs.sendMessage(tabId, {action: 'extractStockDetails'}, function(detailResponse) {
+                    if (chrome.runtime.lastError) {
+                      console.log('[FETCHER] Message failed:', chrome.runtime.lastError.message, 'Retry:', retryCount + 1);
 
-                    // Save to individual file if directory handle available
-                    if (useFileCache) {
-                      STOCK_STORAGE.saveStockToFile(stock.name, detailResponse.details).then(function() {
-                        closeAndContinue();
-                      }).catch(function() {
-                        closeAndContinue();
+                      if (retryCount < maxRetries) {
+                        retryCount++;
+                        setTimeout(tryExtract, retryDelay);
+                        return;
+                      }
+
+                      console.log('[FETCHER] ✗ Max retries reached for:', stock.name);
+                      closeAndContinue();
+                      return;
+                    }
+
+                    if (detailResponse && detailResponse.success) {
+                      console.log('[FETCHER] ✓ Extracted:', stock.name);
+                      console.log('[FETCHER] Source:', detailResponse.details.source, 'Eternal format:', detailResponse.details.eternal_format);
+
+                      // Preserve original stock name to prevent overwriting with empty value
+                      var originalStockName = stock.name;
+
+                      // Merge details into stock object, but preserve original name
+                      Object.assign(stock, detailResponse.details);
+                      if (!stock.name || stock.name === '') {
+                        stock.name = originalStockName;
+                      }
+
+                      fetched++;
+
+                      // Cache to chrome.storage
+                      window.STOCK_CACHE.set(stock.name, detailResponse.details, null, function() {
+                        console.log('[FETCHER] Cached:', stock.name);
                       });
+
+                      // Save to individual file if directory handle available
+                      if (useFileCache) {
+                        console.log('[FETCHER] Saving to file:', stock.name);
+                        STOCK_STORAGE.saveStockToFile(stock.name, detailResponse.details).then(function() {
+                          console.log('[FETCHER] ✓ Saved to file:', stock.name);
+                          closeAndContinue();
+                        }).catch(function(err) {
+                          console.error('[FETCHER] ✗ Failed to save file:', err.name);
+                          closeAndContinue();
+                        });
+                      } else {
+                        closeAndContinue();
+                      }
                     } else {
+                      console.log('[FETCHER] ✗ Failed:', stock.name);
                       closeAndContinue();
                     }
-                  } else {
-                    console.log('[FETCHER] ✗ Failed:', stock.name);
-                    closeAndContinue();
-                  }
-                });
+                  });
+                }
+
+                setTimeout(tryExtract, 2000);
               }
             });
           }, 500);

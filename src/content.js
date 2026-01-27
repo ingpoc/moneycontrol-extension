@@ -155,10 +155,15 @@ window.MONEYCONTROL_SCANNER = {
   // ============================================
   // Extract ROE, D/E, ROCE, PEG, industry PE, plus MC Pro metrics
   extractStockDetails: function() {
+    console.log('[MONEYCONTROL_SCANNER] extractStockDetails called');
+    console.log('[MONEYCONTROL_SCANNER] HISTORICAL_EXTRACTOR available:', !!window.HISTORICAL_EXTRACTOR);
+    console.log('[MONEYCONTROL_SCANNER] extractStockData function:', typeof (window.HISTORICAL_EXTRACTOR && window.HISTORICAL_EXTRACTOR.extractStockData));
+
     // PRIORITY 1: Use HISTORICAL_EXTRACTOR for rich eternal.json format
     if (window.HISTORICAL_EXTRACTOR && typeof window.HISTORICAL_EXTRACTOR.extractStockData === 'function') {
       console.log('[MONEYCONTROL_SCANNER] Using HISTORICAL_EXTRACTOR v1.0 for rich data extraction');
       var historicalData = window.HISTORICAL_EXTRACTOR.extractStockData();
+      console.log('[MONEYCONTROL_SCANNER] HISTORICAL_EXTRACTOR returned data with company_info:', !!historicalData.company_info);
 
       // Return in eternal.json format with backward compatibility
       return {
